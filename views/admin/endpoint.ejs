@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="id" data-pal="mawar">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Endpoint</title>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/bridge.css">
+</head>
+
+<body><%- include('menu', { page: 'Endpoint' }) %>
+    <div class="app-content">
+      <main class="app-main">
+        <div class="page-wrap">
+          <div class="title-bar">
+            <div>
+              <h1 class="page-title">Endpoint</h1>
+              <p class="page-subtitle">Atur status, akses VIP, dan poin tiap endpoint</p>
+            </div>
+            <div class="title-actions"></div>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-card">
+              <div class="stat-info"><span class="stat-label">Hidup</span><span class="stat-value" data-status-count="hidup">
+                  <%= items.filter(i=> i.status === 'hidup').length %>
+                </span></div>
+              <div class="stat-icon success"><span class="material-symbols-outlined">check_circle</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info"><span class="stat-label">Maintenance</span><span class="stat-value" data-status-count="maintenance">
+                  <%= items.filter(i=> i.status === 'maintenance').length %>
+                </span></div>
+              <div class="stat-icon warning"><span class="material-symbols-outlined">build</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info"><span class="stat-label">Mati</span><span class="stat-value" data-status-count="mati">
+                  <%= items.filter(i=> i.status === 'mati').length %>
+                </span></div>
+              <div class="stat-icon danger"><span class="material-symbols-outlined">power_settings_new</span></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-info"><span class="stat-label">Bermasalah</span><span class="stat-value">
+                  <%= items.filter(i=> i.rusak).length %>
+                </span></div>
+              <div class="stat-icon info"><span class="material-symbols-outlined">warning</span></div>
+            </div>
+          </div>
+          <div class="table-card">
+            <form method="post" action="/admin/endpoint" id="f"><input type="hidden" name="csrf"
+                value="<%= csrf %>">
+              <div class="sel-bar" data-sel-bar>
+                <div class="sel-bar-info"><strong data-sel-count>0</strong><span>endpoint dipilih</span></div>
+                <div class="sel-bar-actions endpoint-bulk-actions">
+                  <span class="endpoint-feedback" data-endpoint-feedback aria-live="polite" hidden></span>
+                  <button type="submit" class="sel-btn" name="action" value="hidup" data-bulk-status="hidup"><span
+                      class="material-symbols-outlined">play_arrow</span><span>Hidupkan</span></button><button
+                    type="submit" class="sel-btn" name="action" value="maintenance" data-bulk-status="maintenance"><span
+                      class="material-symbols-outlined">build</span><span>Maintenance</span></button><button
+                    type="submit" class="sel-btn is-danger" name="action" value="mati" data-bulk-status="mati"><span
+                      class="material-symbols-outlined">power_settings_new</span><span>Matikan</span></button><button
+                    type="button" class="sel-btn" data-edit-bulk><span
+                      class="material-symbols-outlined">edit</span><span>Edit</span></button>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="sel-col"><input type="checkbox" id="selall" aria-label="Pilih semua"></th>
+                      <th>Endpoint</th>
+                      <th>Status</th>
+                      <th>Akses</th>
+                      <th>Poin</th>
+                      <th>Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% items.forEach(i=> { %>
+                      <tr class="row" data-path="<%= i.path %>" data-status="<%= i.status %>"
+                        data-rusak="<%= i.rusak ? 'true' : 'false' %>"
+                        data-vip="<%= i.vip ? 'true' : 'false' %>" data-cost="<%= i.cost %>">
+                        <td class="sel-col"><input type="checkbox" name="paths" value="<%= i.path %>"></td>
+                        <td><a href="#" class="coba endpoint-link" data-path="<%= i.path %>">
+                            <%= i.path %>
+                          </a></td>
+                        <td><span data-status-label
+                            class="badge <%= i.status === 'hidup' ? 'badge-success' : i.status === 'maintenance' ? 'badge-warning' : 'badge-danger' %>">
+                            <%= i.status %>
+                              <%= i.rusak ? ' (bermasalah)' : '' %>
+                          </span></td>
+                        <td><span data-vip-badge class="badge <%= i.vip ? 'badge-warning' : 'badge-neutral' %>">
+                            <%= i.vip ? 'VIP' : 'Free' %>
+                          </span></td>
+                        <td data-cost-cell>
+                          <%= i.cost %>
+                        </td>
+                        <td class="act">
+                          <div class="row-actions"><button type="submit" class="row-action-btn" name="action" value="hidup"
+                              title="Hidupkan" aria-label="Hidupkan" data-row-status-action="hidup"
+                              <%= i.status === 'hidup' ? 'disabled' : '' %>><span
+                                class="material-symbols-outlined">play_arrow</span></button><button
+                              type="submit" class="row-action-btn" name="action" value="maintenance" title="Maintenance"
+                              aria-label="Maintenance" data-row-status-action="maintenance"
+                              <%= i.status === 'maintenance' ? 'disabled' : '' %>><span
+                                class="material-symbols-outlined">build</span></button><button
+                              type="submit" class="row-action-btn is-secondary" name="action" value="mati"
+                              title="Matikan" aria-label="Matikan" data-row-status-action="mati"
+                              <%= i.status === 'mati' ? 'disabled' : '' %>><span
+                                class="material-symbols-outlined">power_settings_new</span></button></div>
+                        </td>
+                      </tr>
+                      <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div class="modal-card" id="editEndpointBulk">
+      <h3>Edit Endpoint Terpilih</h3>
+      <p class="modal-subtitle" data-endpoint-selected-count></p>
+      <input type="hidden" form="f" name="access" id="endpointAccess" value="">
+      <div class="endpoint-edit-grid">
+        <label>Poin per request
+          <input form="f" name="cost" id="endpointCost" type="number" min="1" step="1" placeholder="Tidak diubah">
+        </label>
+        <div class="field">
+          <span class="field-label">Akses endpoint</span>
+          <div class="dropdown" id="endpointAccessDropdown">
+            <button type="button" class="dropdown-trigger" aria-expanded="false">
+              <span class="dropdown-value">Tidak diubah</span>
+              <span class="material-symbols-outlined caret">expand_more</span>
+            </button>
+            <div class="dropdown-panel">
+              <button type="button" class="dropdown-option is-selected" data-value="">Tidak diubah</button>
+              <button type="button" class="dropdown-option" data-value="vip">VIP</button>
+              <button type="button" class="dropdown-option" data-value="free">Free</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="endpoint-modal-feedback" data-endpoint-edit-feedback role="alert" hidden></p>
+      <div class="modal-footer">
+        <button type="button" class="btn-sec" id="endpointEditCancel">Batal</button>
+        <button type="submit" class="btn-primary" form="f" name="action" value="edit"
+          data-edit-endpoint-submit>Terapkan</button>
+      </div>
+    </div>
+    <div class="modal-card endpoint-test-modal" id="uji">
+      <h3></h3>
+      <div class="uji-grid">
+        <div class="uji-left"><span class="field-label">Kegunaan</span>
+          <p class="endpoint-test-description">Coba endpoint ini langsung dari panel. Isi API key dan parameter,
+            lalu kirim untuk melihat responsnya.</p>
+        </div>
+        <div class="modal-body endpoint-test-body"><label>API key<input id="key"></label><label>Parameter (contoh:
+            url=https://...&amp;q=halo)<input id="par"></label><button type="button" id="kirim"
+            class="btn-primary">Kirim</button>
+          <pre id="hasil" class="endpoint-test-result"></pre>
+        </div>
+      </div>
+    </div>
+    <script>
+      let jalur;
+      document.querySelectorAll('.coba').forEach(a => a.onclick = e => { e.preventDefault(); jalur = a.dataset.path; uji.querySelector('h3').textContent = jalur; hasil.textContent = ''; uji.showModal(); });
+      kirim.onclick = async () => {
+        hasil.textContent = 'Memuat...';
+        const q = new URLSearchParams(par.value); q.set('apikey', key.value);
+        try {
+          const r = await fetch('/api' + jalur + '?' + q);
+          const teks = /json|text/.test(r.headers.get('content-type')) ? (await r.text()).slice(0, 5000) : '(berkas ' + r.headers.get('content-type') + ')';
+          hasil.textContent = r.status + '\n' + teks;
+        } catch (err) { hasil.textContent = err.message; }
+      };
+    </script>
+    <script src="/endpoint.js"></script>
+</body>
+
+</html>

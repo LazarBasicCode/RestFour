@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="id" data-pal="mawar">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Pengguna</title>
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <link rel="stylesheet" href="/css/bridge.css">
+</head>
+
+<body data-limit="<%= global.limitCount %>"><%- include('menu', { page: 'Pengguna' }) %>
+        <div class="app-content">
+            <main class="app-main">
+                <div class="page-wrap">
+                    <div class="title-bar">
+                        <div>
+                            <h1 class="page-title">Data Pengguna</h1>
+                            <p class="page-subtitle">Kelola akun, limit, VIP, dan blokir pengguna REST API</p>
+                        </div>
+                        <div class="title-actions"><button type="button" class="btn-primary" id="openAddUser"><span
+                                    class="material-symbols-outlined">add</span><span>Tambah Pengguna</span></button>
+                        </div>
+                    </div>
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <div class="stat-info"><span class="stat-label">Total Pengguna</span><span
+                                    class="stat-value">
+                                    <%= users.length %>
+                                </span></div>
+                            <div class="stat-icon primary"><span class="material-symbols-outlined">group</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info"><span class="stat-label">VIP</span><span class="stat-value">
+                                    <%= users.filter(u=> u.vipPermanent || u.vipUntil > new Date()).length %>
+                                </span></div>
+                            <div class="stat-icon warning"><span
+                                    class="material-symbols-outlined">workspace_premium</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info"><span class="stat-label">Aktif</span><span class="stat-value">
+                                    <%= users.filter(u=> !u.banned).length %>
+                                </span></div>
+                            <div class="stat-icon success"><span class="material-symbols-outlined">check_circle</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-info"><span class="stat-label">Banned</span><span class="stat-value">
+                                    <%= users.filter(u=> u.banned).length %>
+                                </span></div>
+                            <div class="stat-icon danger"><span class="material-symbols-outlined">block</span></div>
+                        </div>
+                    </div>
+                    <div class="table-card">
+                        <form method="post" action="/admin/users" id="f"><input type="hidden" name="csrf"
+                                value="<%= csrf %>"><input type="hidden" name="action" id="action">
+                            <div class="sel-bar" data-sel-bar>
+                                <div class="sel-bar-info"><strong data-sel-count>0</strong><span>data dipilih</span>
+                                </div>
+                                <div class="sel-bar-actions"><button type="button" class="sel-btn" data-a="atur"><span
+                                            class="material-symbols-outlined">edit_note</span><span>Edit</span></button><button
+                                        type="button" class="sel-btn" id="bulkBanButton" data-a="ban"
+                                        aria-label="Ban"><span
+                                            class="material-symbols-outlined">block</span><span
+                                            data-bulk-ban-label>Ban</span></button><button
+                                        type="button" class="sel-btn" data-a="reset"><span
+                                            class="material-symbols-outlined">restart_alt</span><span>Pulihkan
+                                            limit</span></button><button type="button" class="sel-btn is-danger"
+                                        data-a="hapus"><span
+                                            class="material-symbols-outlined">delete</span><span>Hapus</span></button>
+                                </div>
+                            </div>
+                            <div class="table-scroll">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="sel-col"><input type="checkbox" id="selall"
+                                                    aria-label="Pilih semua"></th>
+                                            <th>Nama</th>
+                                            <th>Email</th>
+                                            <th>Limit</th>
+                                            <th>VIP</th>
+                                            <th>Status</th>
+                                            <th>Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% users.forEach(u=> { const own = u.email === owner, vip = u.vipPermanent || u.vipUntil > new
+                                            Date(); %>
+                                            <tr class="row" data-banned="<%= u.banned ? 'true' : 'false' %>">
+                                                <td class="sel-col">
+                                                    <% if (!own) { %><input type="checkbox" name="ids"
+                                                            value="<%= u._id %>">
+                                                        <% } %>
+                                                </td>
+                                                <td><span class="name">
+                                                        <%= u.username %>
+                                                    </span></td>
+                                                <td>
+                                                    <%= u.email %>
+                                                </td>
+                                                <td>
+                                                    <%= u.limit %>
+                                                </td>
+                                                <td><span class="badge <%= vip ? 'badge-warning' : 'badge-neutral' %>">
+                                                        <%= u.vipPermanent ? 'VIP tetap' : vip ? 'VIP 30 hari' : '-' %>
+                                                    </span></td>
+                                                <td><span
+                                                        class="badge <%= own ? 'badge-info' : u.banned ? 'badge-danger' : 'badge-success' %>">
+                                                        <%= own ? 'Owner' : u.banned ? 'Banned' : 'Aktif' %>
+                                                    </span></td>
+                                                <td class="act">
+                                                    <div class="row-actions"><button type="button"
+                                                            class="row-action-btn btn-edit-row" title="Edit"
+                                                            aria-label="Edit" data-edit="<%= u._id %>"
+                                                            data-nama="<%= u.username %>" data-email="<%= u.email %>"
+                                                            data-limit="<%= u.limit %>" data-key="<%= u.apikey %>"><span
+                                                                class="material-symbols-outlined">edit</span></button>
+                                                        <% if (!own) { %><button type="button" class="row-action-btn"
+                                                                title="<%= u.banned ? 'Unban' : 'Ban' %>"
+                                                                data-a="<%= u.banned ? 'unban' : 'ban' %>"><span
+                                                                    class="material-symbols-outlined">block</span></button><button
+                                                                type="button" class="row-action-btn"
+                                                                title="Pulihkan limit" data-a="reset"><span
+                                                                    class="material-symbols-outlined">restart_alt</span></button><button
+                                                                type="button"
+                                                                class="row-action-btn is-secondary btn-delete-row"
+                                                                title="Hapus" data-a="hapus"><span
+                                                                    class="material-symbols-outlined">delete</span></button>
+                                                            <% } %>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                            <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </main>
+        </div>
+        <div class="modal-card" id="bulkEdit">
+            <form method="post" action="/admin/users" id="bulkEditForm">
+                <h3>Edit Pengguna Terpilih</h3>
+                <p class="modal-subtitle">Perubahan diterapkan ke semua akun yang dipilih.</p>
+                <input type="hidden" name="csrf" value="<%= csrf %>">
+                <input type="hidden" name="action" value="atur">
+                <input type="hidden" name="mode" id="bulkMode" value="timpa">
+                <div class="bulk-limit-row">
+                    <label>Limit (opsional)
+                        <input name="jumlah" type="number" min="0" step="1" placeholder="Tidak diubah">
+                    </label>
+                    <div class="field">
+                        <span class="field-label">Cara mengatur limit</span>
+                        <div class="dropdown" id="bulkModeDropdown">
+                            <button type="button" class="dropdown-trigger" aria-expanded="false">
+                                <span class="dropdown-value">Timpa</span>
+                                <span class="material-symbols-outlined caret">expand_more</span>
+                            </button>
+                            <div class="dropdown-panel">
+                                <button type="button" class="dropdown-option is-selected" data-value="timpa">Timpa</button>
+                                <button type="button" class="dropdown-option" data-value="tambah">Tambah</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <fieldset class="bulk-vip-field">
+                    <legend>Status akun</legend>
+                    <p class="bulk-vip-hint">Pilih satu status VIP. Jika tidak dipilih, status VIP tidak berubah.</p>
+                    <p class="modal-error" id="bulkEditError" hidden>Isi limit atau pilih status VIP terlebih dahulu.</p>
+                    <div class="bulk-vip-options">
+                        <div class="bulk-vip-option">
+                            <input type="checkbox" name="vip" value="30hari" id="bulkVip30">
+                            <label for="bulkVip30">VIP 30 hari</label>
+                        </div>
+                        <div class="bulk-vip-option">
+                            <input type="checkbox" name="vip" value="permanent" id="bulkVipPermanent">
+                            <label for="bulkVipPermanent">VIP tetap</label>
+                        </div>
+                        <div class="bulk-vip-option">
+                            <input type="checkbox" name="vip" value="basic" id="bulkVipBasic">
+                            <label for="bulkVipBasic">Basic</label>
+                        </div>
+                    </div>
+                </fieldset>
+                <div class="modal-footer">
+                    <button type="button" class="btn-sec" id="bulkEditCancel">Batal</button>
+                    <button type="submit" class="btn-primary">Terapkan</button>
+                </div>
+            </form>
+        </div>
+        <div class="modal-card" id="tambah">
+            <form method="post" action="/admin/users/add">
+                <h3>Tambah Pengguna</h3><input type="hidden" name="csrf" value="<%= csrf %>"><label>Username<input
+                        name="username" required></label><label>Email<input name="email" type="email"
+                        required></label><label>Password<input name="password" type="password" minlength="6"
+                        required></label><label>API key (kosongkan = otomatis)<span class="inline"><input name="apikey"
+                            id="newkey"><button type="button" class="row-action-btn user-modal-icon-btn" id="gen"
+                            title="Generate otomatis"><span
+                                class="material-symbols-outlined">autorenew</span></button></span></label><label>VIP
+                    <input type="hidden" name="vip" value="">
+                    <div class="dropdown" data-user-vip-dropdown>
+                        <button type="button" class="dropdown-trigger" aria-expanded="false">
+                            <span class="dropdown-value">Tidak diubah / bukan VIP</span>
+                            <span class="material-symbols-outlined caret">expand_more</span>
+                        </button>
+                        <div class="dropdown-panel">
+                            <button type="button" class="dropdown-option is-selected" data-value="">Tidak diubah / bukan VIP</button>
+                            <button type="button" class="dropdown-option" data-value="on">VIP 30 hari</button>
+                            <button type="button" class="dropdown-option" data-value="permanent">VIP tetap</button>
+                            <button type="button" class="dropdown-option" data-value="off">Cabut VIP</button>
+                        </div>
+                    </div>
+                </label>
+                <div class="modal-footer"><button class="btn-primary">Simpan</button></div>
+            </form>
+        </div>
+        <div class="modal-card" id="edit">
+            <form method="post" action="/admin/users/edit">
+                <h3>Detail Pengguna</h3><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden"
+                    name="id"><label>Nama<input name="nama" readonly></label><label>Email<input name="email"
+                        readonly></label><label>Sisa limit<span class="inline"><input name="limit" type="number"
+                            min="0"><button type="button" class="row-action-btn user-modal-icon-btn" id="pulih"
+                            title="Pulihkan limit"><span
+                                class="material-symbols-outlined">restart_alt</span></button></span></label><label>API
+                    key<input name="apikey" required></label><label>VIP
+                    <input type="hidden" name="vip" value="">
+                    <div class="dropdown" data-user-vip-dropdown>
+                        <button type="button" class="dropdown-trigger" aria-expanded="false">
+                            <span class="dropdown-value">Tidak diubah / bukan VIP</span>
+                            <span class="material-symbols-outlined caret">expand_more</span>
+                        </button>
+                        <div class="dropdown-panel">
+                            <button type="button" class="dropdown-option is-selected" data-value="">Tidak diubah / bukan VIP</button>
+                            <button type="button" class="dropdown-option" data-value="on">VIP 30 hari</button>
+                            <button type="button" class="dropdown-option" data-value="permanent">VIP tetap</button>
+                            <button type="button" class="dropdown-option" data-value="off">Cabut VIP</button>
+                        </div>
+                    </div>
+                </label>
+                <div class="modal-footer"><button class="btn-primary">Submit</button></div>
+            </form>
+        </div>
+        <div class="modal-card" id="m">
+            <h3></h3>
+            <p class="modal-subtitle confirm-modal-subtitle"></p>
+            <div class="bar"></div>
+            <div class="modal-footer"><button type="button" id="batal" class="btn-sec">Batal</button><button
+                    type="button" id="ya" class="btn-primary">Ya, lanjut</button></div>
+        </div>
+        <script src="/admin.js"></script>
+</body>
+
+</html>

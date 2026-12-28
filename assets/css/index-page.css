@@ -1,0 +1,12 @@
+.apikey-check-status {
+    color: #fff;
+    font-size: 20px;
+}
+
+.apikey-check-warning {
+    color: red;
+}
+
+.info-section-title {
+    margin-bottom: 0;
+}

@@ -1,0 +1,39 @@
+<% const user=typeof biasa !=='undefined' && biasa; const menu=user ? [
+    ['dashboard','Dashboard','/beranda'],
+    ['face','Cecan API','/cecan'],
+    ['download','Download API','/downloader'],
+    ['newspaper','News API','/news'],
+    ['image','Photooxy API','/photooxy'],
+    ['search','Search API','/search'],
+    ['favorite','NSFW API','/nsfw'],
+    ['mosque','Islamic API','/islam'],
+    ['sports_esports','Games API','/game'],
+    ['language','Others API','/other'],
+] :
+    [['dashboard','Dashboard','/admin/dashboard'],['api','Endpoint','/admin/endpoint'],['group','Pengguna','/admin'],['backup','Backup','/admin/backup']];
+    %>
+    <link rel="stylesheet" href="/css/row-select.css">
+    <link rel="stylesheet" href="/css/notifications.css">
+    <script>if (localStorage.theme !== 'light') document.body.classList.add('dark-mode');</script>
+    <aside class="app-sidebar" <%- user ? 'data-user="1"' : '' %>>
+        <div class="sidebar-brand"><span class="material-symbols-outlined">hub</span>
+            <div class="sidebar-brand-text"><span class="sidebar-brand-title">REST API</span><span
+                    class="sidebar-brand-sub">
+                    <%= user ? 'User' : 'Owner' %>
+                </span></div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-group">
+                <% menu.forEach(([icon, name, url])=> { %><a class="nav-link<%= name === page ? ' is-active' : '' %>"
+                        href="<%= url %>"><span class="material-symbols-outlined">
+                            <%= icon %>
+                        </span><span>
+                            <%= name %>
+                        </span></a>
+                    <% }) %>
+            </div>
+        </nav>
+    </aside>
+    <input type="hidden" id="csrf" value="<%= csrf %>">
+    <script src="/ui.js" defer></script>
+    <script src="/sidebar-resize.js" defer></script>
