@@ -1,65 +1,117 @@
+<%
+  const ICON = {
+    downloader: '<path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+    ai: '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 13h.01M15 13h.01M9 17h6"/>',
+    tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>'
+  };
+  const DESC = {
+    downloader: 'Unduh media dari berbagai platform lewat satu endpoint.',
+    ai: 'Tanya jawab dan pemrosesan teks dengan model AI.',
+    tools: 'Utilitas kecil untuk pekerjaan yang berulang.',
+    search: 'Cari data seperti Al-Quran, gempa BMKG, dan berita.'
+  };
+%>
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="id">
 <head>
-    <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <meta name="description" content="Nothing spesial here">
-    <meta name="robots" content="archive, follow, imageindex, index, odp, snippet, translate">
-    <meta name="author" content="">
-    <title>Api Alphabot | Home</title>
-    <meta property="og:site_name" name="og:site_name" content="Zeeoneofc Api">
-    <meta property="og:title" name="og:title" content="Zeeoneofc Api">
-    <meta property="og:url" name="og:url" content="https://hadehhhh.herokuapp.com/">
-    <meta property="og:description" name="og:description" content="Nothing spesial here">
-    	<script src="https://cdn.rawgit.com/bungfrangki/efeksalju/2a7805c7/efek-salju.js" type="text/javascript"> </script>
-     <link rel="stylesheet" href="vendors/mdi/css/materialdesignicons.min.css">
-    <link rel="stylesheet" href="/css/home.css">
-    <meta name="msapplication-TileColor" content="#ffffff">
-    <link rel="shortcut icon" href="https://f.top4top.io/p_2097ib6hw1.jpg" type="image/x-icon" />
-    <meta name="theme-color" content="#ffffff">
-    <link rel="canonical" href="https://hadehhhh.herokuapp.com/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>REST API | Satu API key untuk semua endpoint</title>
+  <meta name="description" content="REST API gratis dengan endpoint downloader, AI, tools, dan search. Daftar, ambil API key, lalu langsung pakai.">
+  <meta name="theme-color" content="#f2f4f8">
+  <link rel="icon" href="/favicon.ico">
+  <%- include('layouts/fx-head') %>
 </head>
-
 <body>
-    <div class="text">
-        <div class="status">
-            <p></br></br></br></br></br></br></br></br></br></br></br></br></br>STATUS : <span class="typed-text"></span><span class="cursor typing"></span></p>
+  <%- include('layouts/fx-chrome') %>
+  <%- include('layouts/fx-bg') %>
+
+  <div class="fx-shell">
+    <!-- Kerangka loading -->
+    <div class="fx-skeleton" aria-hidden="true">
+      <div class="nav"><span class="sk sk--pill" style="width:120px"></span><span class="sk sk--pill"></span></div>
+      <div class="hero">
+        <div class="sk-stack">
+          <span class="sk sk--pill" style="width:150px"></span>
+          <span class="sk sk--title" style="height:58px;width:92%;margin-top:14px"></span>
+          <span class="sk sk--title" style="height:58px;width:70%"></span>
+          <span class="sk sk--line" style="width:80%;margin-top:10px"></span>
+          <span class="sk sk--line" style="width:64%"></span>
+          <div style="display:flex;gap:12px;margin-top:18px"><span class="sk sk--btn" style="width:150px"></span><span class="sk sk--btn" style="width:130px"></span></div>
         </div>
-        <hr>
-        <div class="readdocs">
-            <p>OPEN <a href="/docs" class="docs">DOCS.</a></p>
+        <span class="sk" style="height:320px;border-radius:22px"></span>
+      </div>
+      <div class="cats">
+        <span class="sk sk--title" style="width:240px;margin-bottom:20px"></span>
+        <div class="cats__grid">
+          <span class="sk sk--card"></span><span class="sk sk--card"></span><span class="sk sk--card"></span><span class="sk sk--card"></span>
         </div>
+      </div>
     </div>
-    <div class="bottom">
-        <p align="center">
-            <a href="http://wa.me/62887435047326" rel="noopener noreferrer" class="text"><i class="mdi mdi-whatsapp"></i>Whatsapp</a>
-        </p>
+
+    <!-- Konten asli -->
+    <div class="fx-real">
+      <header class="nav">
+        <%- include('layouts/fx-logo') %>
+        <nav class="nav__links" aria-label="Utama">
+          <%- include('layouts/fx-theme') %>
+          <% if (loggedIn) { %>
+            <a class="btn btn--primary" href="/beranda">Buka dashboard</a>
+          <% } else { %>
+            <a class="btn btn--ghost" href="/users/login">Masuk</a>
+            <a class="btn btn--primary" href="/users/signup">Daftar gratis</a>
+          <% } %>
+        </nav>
+      </header>
+
+      <main>
+        <section class="hero">
+          <div>
+            <span class="status"><i></i>Server online</span>
+            <h1>Satu API key untuk semua endpoint yang kamu butuhkan.</h1>
+            <p class="sub">Daftar, ambil API key, lalu panggil endpoint dari aplikasi, bot, atau skripmu. Pemakaian bisa dipantau langsung di dashboard.</p>
+            <div class="hero__cta">
+              <% if (loggedIn) { %>
+                <a class="btn btn--primary" href="/beranda">Buka dashboard</a>
+              <% } else { %>
+                <a class="btn btn--primary" href="/users/signup">Mulai sekarang</a>
+                <a class="btn btn--ghost" href="/users/login">Saya sudah punya akun</a>
+              <% } %>
+            </div>
+            <p class="sub" style="margin-top:22px;font-size:14px">Saat ini tersedia <strong><%= total %> endpoint</strong> dalam <%= cats.length %> kategori.</p>
+          </div>
+
+          <div class="console" data-tilt aria-label="Contoh pemanggilan API">
+            <div class="console__bar"><i></i><i></i><i></i><span>contoh-request</span></div>
+            <pre data-console></pre>
+          </div>
+        </section>
+
+        <section class="cats" aria-labelledby="kat">
+          <h2 id="kat">Pilih kategori</h2>
+          <div class="cats__grid">
+            <% cats.forEach(function (k) { %>
+              <a class="cat" href="/<%= k.slug %>">
+                <div class="cat__ico">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><%- ICON[k.slug] || ICON.tools %></svg>
+                </div>
+                <h3><%= k.title %></h3>
+                <p><%= DESC[k.slug] || 'Kumpulan endpoint ' + k.title + '.' %></p>
+                <div class="cat__n"><%= k.total %> endpoint</div>
+              </a>
+            <% }) %>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <span>Butuh dokumentasi? Masuk dulu, lalu buka kategori yang kamu mau.</span>
+        <a href="/docs">Buka dokumentasi</a>
+      </footer>
     </div>
+  </div>
+
+  <script src="/js/fx.js"></script>
 </body>
-
-<script>
-const typedTextSpan = document.querySelector(".typed-text"),
-    textArray = ["ACTIVE~", "ONLINE~"],
-    typingDelay = 200,
-    erasingDelay = 100,
-    newTextDelay = 2e3;
-let textArrayIndex = 0,
-    charIndex = 0;
-
-function type() { charIndex < textArray[textArrayIndex].length ? (typedTextSpan.textContent += textArray[textArrayIndex].charAt(charIndex), charIndex++, setTimeout(type, 200)) : setTimeout(erase, 2e3) }
-
-function erase() { charIndex > 0 ? (typedTextSpan.textContent = textArray[textArrayIndex].substring(0, charIndex - 1), charIndex--, setTimeout(erase, 100)) : (textArrayIndex++, textArrayIndex >= textArray.length && (textArrayIndex = 0), setTimeout(type, 1300)) }
-document.addEventListener("DOMContentLoaded", (function() { setTimeout(type, 2250) }));
-
-$(document).ready((function() {
-    $(".changeprofile").submit((function(e) {
-        var formObj, formURL = $(this).attr("action"),
-            formData = new FormData(this);
-        $.ajax({ url: formURL, type: "POST", data: formData, contentType: !1, cache: !1, processData: !1, beforeSend: function() { $("button").attr("disabled", "disabled"), $("input").attr("disabled", "disabled"), $("a").attr("disabled", "disabled"), $(".inibutton").html('<i class="fas fa-spinner fa-spin"></i> Wait') }, success: function(data) { data.includes("Success") ? ($("button").removeAttr("disabled", "disabled"), $("a").removeAttr("disabled", "disabled"), $("input").removeAttr("disabled", "disabled"), $(".inibutton").html("Save"), $.notify({ icon: "tim-icons icon-check-2", message: data }, { type: "success", timer: 3e3, placement: { from: "top", align: "right" } }), window.location = window.location) : ($("button").removeAttr("disabled", "disabled"), $("a").removeAttr("disabled", "disabled"), $("input").removeAttr("disabled", "disabled"), $(".inibutton").html("Save"), $.notify({ icon: "tim-icons icon-simple-remove", message: data }, { type: "danger", timer: 3e3, placement: { from: "top", align: "right" } })) } }), e.preventDefault()
-    }))
-}))
-</script>
-
 </html>

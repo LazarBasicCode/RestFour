@@ -1660,3 +1660,71 @@ body.dark-mode .chart-tooltip::after {
     to   { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) { .stat-value.is-swapping { animation: none; } }
+
+/* --- Highlighter wipe (miring) di belakang nama pengguna ---
+   Bagian yang sudah tersapu highlight berteks hitam, sisanya tetap putih.
+   Warna bisa diganti lewat --hl-color / --hl-text. */
+.dash-welcome-title .hl-name {
+    --hl-color: #ffe45e;
+    --hl-text: #1c1d20;
+    --hl-skew: -12deg;
+    --hl-slant: .13em; /* setengah lebar kemiringan tepi, selaras --hl-skew */
+    --hl-time: 1s;
+    --hl-ease: cubic-bezier(.65, 0, .25, 1);
+    position: relative;
+    display: inline-block;
+    isolation: isolate;
+    padding: 0 .3em;
+    margin: 0 -.1em;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+/* Marker kuning yang menyapu (di belakang teks) */
+.dash-welcome-title .hl-name::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--hl-color);
+    border-radius: .12em;
+    transform-origin: left center;
+    transform: skewX(var(--hl-skew)) scaleX(0);
+    transition: transform var(--hl-time) var(--hl-ease);
+}
+
+/* Salinan teks berwarna hitam, hanya terlihat di area yang sudah tersapu */
+.dash-welcome-title .hl-name::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    padding: inherit;
+    line-height: inherit;
+    white-space: nowrap;
+    color: var(--hl-text);
+    clip-path: polygon(0 0, calc(0% + var(--hl-slant)) 0, calc(0% - var(--hl-slant)) 100%, 0 100%);
+    transition: clip-path var(--hl-time) var(--hl-ease);
+    pointer-events: none;
+}
+
+.dash-welcome-title .hl-name.is-on::before {
+    transform: skewX(var(--hl-skew)) scaleX(1);
+}
+
+.dash-welcome-title .hl-name.is-on::after {
+    clip-path: polygon(0 0, calc(100% + var(--hl-slant)) 0, calc(100% - var(--hl-slant)) 100%, 0 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dash-welcome-title .hl-name::before,
+    .dash-welcome-title .hl-name::after {
+        transition: none;
+    }
+}
+
+/* Teks disembunyikan (bukan diacak) sambil menunggu giliran animasi */
+.sx-tunggu,
+.sx-tunggu * {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+}

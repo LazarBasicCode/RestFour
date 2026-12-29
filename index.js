@@ -1,6 +1,7 @@
 __path = process.cwd()
 require("./settings");
 const crypto = require('crypto');
+const net = require('net');
 var express = require('express'),
     cors = require('cors'),
     flash = require('connect-flash'),
@@ -43,7 +44,20 @@ app.use(express.static("assets"))
 app.enable('trust proxy');
 app.set("json spaces",2)
 app.use(cors())
-app.use(secure)
+const isLocalIPv4 = (hostname) => {
+  if (net.isIP(hostname) !== 4) return false;
+  const [first, second] = hostname.split('.').map(Number);
+  return first === 10 ||
+    first === 127 ||
+    (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 168);
+};
+
+app.use((req, res, next) => {
+  const hostname = req.hostname.toLowerCase();
+  if (hostname === 'localhost' || hostname === '::1' || isLocalIPv4(hostname)) return next();
+  return secure(req, res, next);
+});
 
 app.use(session({
   secret: 'secret',  
@@ -78,8 +92,18 @@ app.use(function(req, res, next) {
 })
 
 app.get('/', (req, res) => {
-    res.render('home', {
-    layout: 'home'
+  // Ringkasan kategori + jumlah endpoint untuk halaman awal
+  const cats = apirouter.categories.map((k) => ({
+    slug: k.slug,
+    title: k.title,
+    menu: k.menu,
+    total: apirouter.docs.filter((d) => d.cat === k.slug).length,
+  }));
+  res.render('home', {
+    layout: 'home',
+    cats,
+    total: apirouter.docs.length,
+    loggedIn: !!req.user,
   });
 })
 app.get('/docs', isAuthenticated, async(req, res) => {

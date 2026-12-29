@@ -1,79 +1,162 @@
-# ```Alphabot-Api```
-<p align="center">
-<a href="https://github.com/zeeoneofficial/followers"><img title="Followers" src="https://img.shields.io/github/followers/zeeoneofficial?color=red&style=flat-square"></a>
-<a href="https://github.com/zeeoneofficial/my-rest-api/stargazers/"><img title="Stars" src="https://img.shields.io/github/stars/zeeoneofficial/my-rest-api?color=blue&style=flat-square"></a>
-<a href="https://github.com/zeeoneofficial/my-rest-api/network/members"><img title="Forks" src="https://img.shields.io/github/forks/zeeoneofficial/my-rest-api?color=red&style=flat-square"></a>
-<a href="https://github.com/zeeoneofficial/my-rest-api/watchers"><img title="Watching" src="https://img.shields.io/github/watchers/zeeoneofficial/my-rest-api?label=Watchers&color=blue&style=flat-square"></a>
-<a href="https://github.com/zeeoneofficial/my-rest-api"><img title="Open Source" src="https://badges.frapsoft.com/os/v2/open-source.svg?v=103"></a>
-<a href="https://github.com/zeeoneofficial/my-rest-api/"><img title="Size" src="https://img.shields.io/github/repo-size/zeeoneofficial/my-rest-api?style=flat-square&color=green"></a>
-<a href="https://hits.seeyoufarm.com"><img src="https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fgithub.com%2Fzeeoneofficial%2FRest-my-rest-api&count_bg=%2379C83D&title_bg=%23555555&icon=probot.svg&icon_color=%2300FF6D&title=hits&edge_flat=false"/></a>
-<a href="https://github.com/zeeoneofficial/my-rest-api/graphs/commit-activity"><img height="20" src="https://img.shields.io/badge/Maintained%3F-yes-green.svg"></a>&nbsp;&nbsp;
-</p>
-<p align='center'>
-    </p>
-
--------
-<h1 align="center">assalamu'alaikum <img src="https://user-images.githubusercontent.com/1303154/88677602-1635ba80-d120-11ea-84d8-d263ba5fc3c0.gif" width="40px" alt="hi"><br>I'm Zeeoneofc 😇 </h1>
-<p align="center">
-  <img src="https://github.com/zeeoneofficial.png" /></>
-</p>
-
-- 👼 My name is Zeeone 
-- 🗣️ I am 18 years old 
-- 🔭 I am not programmer
-
-## ```Connect with me```
-<p align="center">
-  <a href="https://instagram.com/zeeoneofc"><img src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white"/> 
-  <a href="https://wa.me/62887435047326"><img src="https://img.shields.io/badge/WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" />
-  <a href="https://www.facebook.com/profile.php?id=100015526687857"><img src="https://img.shields.io/badge/Facebook-%234267B2.svg?&style=for-the-badge&logo=facebook&logoColor=white" />
-  <a href="https://t.me/zeeoneee"><img src="https://img.shields.io/badge/Telegram-%230088cc.svg?&style=for-the-badge&logo=telegram&logoColor=white" /> <br>
-  <a href="https://github.com/zeeoneofficial"><img src="https://img.shields.io/badge/-GitHub-black?style=flat-square&logo=github" /> 
-  <a href="https://youtube.com/channel/UCdzWwbApjkyODby7_MoRYlA"><img src="https://img.shields.io/youtube/channel/subscribers/UCdzWwbApjkyODby7_MoRYlA?style=social" /> <br>
-  <a href="https://komarev.com/ghpvc/?username=zeeoneofficial&color=blue&style=flat-square&label=Profile+Dilihat"><img src="https://komarev.com/ghpvc/?username=zeeoneofficial&color=blue&style=flat-square&label=Profile+Dilihat" />
-
-</p>
-
-## ```HOW TO INSTALL```
-
-# Cyclic App
-[![Deploy to Cyclic](https://deploy.cyclic.app/button.svg)](https://app.cyclic.sh/#/join/zeeoneofficial)
-
-[`Click Here For Tutorial`](https://youtu.be/FqgjPDqWsF0)
+<h1 align="center">REST API</h1>
 
 <p align="center">
-  <a href="https://youtu.be/FqgjPDqWsF0"><img src="https://telegra.ph/file/65daaa8264afddd90ccb5.jpg" />
+  Satu API key untuk banyak endpoint: downloader, AI, tools, dan search.<br>
+  Dibangun dengan Node.js, Express, EJS, dan MongoDB.
 </p>
-
-# Railway App
-[![Deploy to Railway](https://railway.app/button.svg)](https://railway.app?referralCode=zeeoneofc)
-
-[`Click Here For Tutorial`](https://youtu.be/FqgjPDqWsF0)
 
 <p align="center">
-  <a href="https://youtu.be/FqgjPDqWsF0"><img src="https://telegra.ph/file/65daaa8264afddd90ccb5.jpg" />
+  <img alt="Node" src="https://img.shields.io/badge/node-%E2%89%A5%2016-2b4bff?style=flat-square">
+  <img alt="Express" src="https://img.shields.io/badge/express-4.x-10131c?style=flat-square">
+  <img alt="MongoDB" src="https://img.shields.io/badge/mongodb-mongoose%205-12a06b?style=flat-square">
+  <img alt="License" src="https://img.shields.io/badge/license-ISC-ff5a36?style=flat-square">
 </p>
 
-# Replit App
-[![Run on Repl.it](https://repl.it/badge/github/zeeoneofficial/Alphabot-Md)](https://replit.com)
+---
 
-[`Click Here For Tutorial`](https://youtu.be/FqgjPDqWsF0)
+## Isi
 
-<p align="center">
-  <a href="https://youtu.be/FqgjPDqWsF0"><img src="https://telegra.ph/file/65daaa8264afddd90ccb5.jpg" />
-</p>
+- [Fitur](#fitur)
+- [Tampilan baru](#tampilan-baru)
+- [Mulai cepat](#mulai-cepat)
+- [Konfigurasi](#konfigurasi)
+- [Cara pakai API](#cara-pakai-api)
+- [Struktur proyek](#struktur-proyek)
+- [Deploy](#deploy)
+- [Kredit](#kredit)
 
+## Fitur
 
-## ```Coffee ☕```
+- Pendaftaran dengan verifikasi email, login, dan API key per pengguna.
+- Empat kategori endpoint: **Downloader**, **AI**, **Tools**, **Search**.
+- Dashboard pengguna untuk melihat API key, pemakaian, dan dokumentasi endpoint.
+- Panel admin/owner: pengguna, endpoint, grafik pemakaian, dan backup.
+- Batas harian per pengguna yang direset otomatis tiap pukul 00.00 WIB.
+- Rate limit global dan kompresi respons.
 
-- [`SAWERIA`](https://saweria.co/zeeoneofc)
+## Tampilan baru
 
-## ```Thanks To```
+Seluruh aplikasi memakai desain yang seragam tanpa framework tambahan: halaman publik (beranda, login, daftar) dan halaman dalam (dashboard, kategori, endpoint, pengguna, backup).
 
-- [`Zahir`]()
-- [`Eka`]()
-- [`Loli Killer`]()
-- [`Rynz`]()
-- [`Creative Team`]()
-- [`Danzzcoding`]()
-- [`ZeeoneOfc`]()
+| Elemen | Perilaku |
+| --- | --- |
+| Loading | Progress bar di atas halaman dan layar pembuka dengan teks status. |
+| Kerangka loading | Kerangka berkilau (*skeleton*) tampil sebentar, lalu diganti konten asli. |
+| Background interaktif | Di login dan daftar, titik-titik latar bergeser dan membesar mengikuti kursor, ditambah cahaya lembut yang menyusul gerakan mouse. |
+| Klik mouse | Setiap klik atau ketukan memunculkan cincin gelombang, percikan, dan riak di dalam tombol. |
+| Form | Validasi langsung, indikator kekuatan password, tombol tampil/sembunyi password, dan status loading saat dikirim. |
+| Kartu | Efek miring 3D yang halus saat kursor bergerak di atas kartu. |
+| Tema terang/gelap | Satu pengaturan untuk semua halaman, disimpan di `localStorage.theme`. Memilih gelap di dashboard membuat login, daftar, dan beranda ikut gelap setelah logout, dan sebaliknya. Belum pernah memilih: mengikuti tema perangkat. Pergantian tema memakai efek tetesan yang melebar dari tombol. |
+| Liquid glass | Sidebar, header, kartu, dropdown, dan modal di dashboard berbahan kaca buram dengan kilau yang mengikuti kursor, latar cahaya yang bergerak pelan, dan kartu statistik yang miring 3D. |
+| Gestur | Hover dan tekan dengan efek pegas, tombol yang sedikit tertarik ke kursor, pil navigasi cair di sidebar, geser dari tepi kiri untuk membuka sidebar di layar sentuh. |
+| Panel sapaan | Gambar latar dengan efek parallax, lensa yang lebih hidup, dan sorotan cahaya yang mengikuti kursor. Teks diketik, angka menghitung naik, garis grafik digambar, dan donat menyapu saat halaman dimuat. |
+| Warna kartu | Ikon statistik dan kartu di panel sapaan diseragamkan menjadi biru. Segmen donat memakai nuansa biru. |
+| Masuk ke dashboard | Setelah menekan Masuk, layar berubah ke warna dashboard dari posisi tombol, lalu dashboard terbuka seperti iris dari titik yang sama. |
+| Kerangka loading di dashboard | Setiap panel menampilkan placeholder berkilau sebelum data tampil, lalu muncul berurutan. Perpindahan antar halaman juga memakai transisi halus dan progress bar. |
+| Anti-salin | Teks tidak bisa diblok lewat klik dua kali atau tarik mouse. Yang tetap bisa disalin: kolom isian, blok kode, API key, dan hasil request. Untuk area lain, tambahkan class `selectable`. Ini hanya pembatas kenyamanan, bukan perlindungan keamanan. |
+| Aksesibilitas | Mendukung `prefers-reduced-motion`, fokus keyboard terlihat, dan tetap berfungsi tanpa JavaScript. |
+
+File terkait:
+
+```
+assets/css/fx.css        # desain halaman publik (loader, skeleton, ripple, tema gelap)
+assets/js/fx.js          # logika halaman publik (background kursor, klik, validasi form)
+assets/js/theme.js       # tema terang/gelap bersama semua halaman
+assets/css/glass.css     # lapisan liquid glass untuk halaman dalam
+assets/js/glass.js       # skeleton, gestur, ripple, transisi untuk halaman dalam
+assets/img/dash-bg.jpg   # gambar latar panel sapaan dashboard
+views/home.ejs           # beranda
+views/login.ejs          # halaman masuk
+views/signup.ejs         # halaman daftar
+views/layouts/fx-*.ejs   # potongan bersama (head, loader, background, logo, tombol tema)
+views/admin/menu.ejs     # memuat glass.css/js dan tema untuk semua halaman dalam
+```
+
+Halaman publik baru: sertakan `fx-head`, `fx-chrome`, dan `fx-bg`, lalu muat `/js/fx.js`. Bungkus konten asli dengan `.fx-real` dan kerangkanya dengan `.fx-skeleton`. Halaman dalam baru cukup menyertakan `admin/menu` seperti halaman yang sudah ada; efeknya aktif otomatis.
+
+## Mulai cepat
+
+Prasyarat: Node.js 16 atau lebih baru dan sebuah database MongoDB (Atlas atau lokal).
+
+```bash
+git clone https://github.com/LazarBasicCode/RestFour.git
+cd RestFour
+npm install
+# edit settings.js (lihat bagian Konfigurasi)
+npm start
+```
+
+Server berjalan di `http://localhost:8080` (atau sesuai `PORT`).
+
+Membuat akun owner pertama:
+
+```bash
+node buat-owner.js USERNAME PASSWORD
+```
+
+## Konfigurasi
+
+Semua pengaturan ada di `settings.js`.
+
+| Variabel | Fungsi |
+| --- | --- |
+| `creator` | Nama yang muncul di respons API. |
+| `MONGO_DB_URI` | Alamat koneksi MongoDB. |
+| `ACTIVATION_TOKEN_SECRET` | Kunci rahasia token aktivasi email. |
+| `your_email`, `email_password` | Akun pengirim email verifikasi (gunakan *app password*). |
+| `limitCount` | Batas pemakaian harian pengguna biasa. |
+| `ownerEmail` | Email yang mendapat akses menu Owner. |
+
+> **Penting:** jangan menyimpan kredensial asli di repositori. Gunakan variabel lingkungan atau file yang masuk `.gitignore`. Jika kredensial pernah ter-commit, anggap sudah bocor dan buat yang baru (ganti password database dan secret).
+
+## Cara pakai API
+
+Setelah mendaftar dan login, API key ada di dashboard.
+
+```bash
+curl "http://localhost:8080/api/search/gempa?apikey=KUNCI_KAMU"
+```
+
+Contoh respons:
+
+```json
+{
+  "status": true,
+  "creator": "REST API",
+  "result": { "...": "..." }
+}
+```
+
+Kode galat umum:
+
+| Status | Arti |
+| --- | --- |
+| `403` | API key tidak ada atau tidak valid. |
+| `429` | Terlalu banyak permintaan. |
+| `503` | Layanan sedang diperbaiki. |
+
+Dokumentasi tiap endpoint tersedia setelah login di `/downloader`, `/ai`, `/tools`, dan `/search`.
+
+## Struktur proyek
+
+```
+.
+├── index.js            # titik masuk server
+├── settings.js         # konfigurasi
+├── routes/             # api, users, beranda, admin
+├── views/              # template EJS
+│   └── layouts/        # potongan tampilan bersama
+├── assets/             # CSS, JS, gambar
+├── lib/                # auth, email, scraper, util
+└── MongoDB/            # koneksi, skema, fungsi data
+```
+
+## Deploy
+
+Proyek menyertakan `Dockerfile`, `Procfile`, dan konfigurasi Replit, jadi bisa dijalankan di Docker, Railway, Heroku, Replit, atau VPS biasa. Pastikan variabel `PORT` dan alamat MongoDB sudah diatur di platform yang dipakai.
+
+## Kredit
+
+Proyek ini dikembangkan dari karya [Zeeoneofc](https://github.com/zeeoneofficial). Terima kasih juga kepada Zahir, Eka, Loli Killer, Rynz, Creative Team, dan Danzzcoding.
+
+Lisensi: ISC.

@@ -1,662 +1,81 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login · REST API</title>
-  <link rel="icon" type="image/png" href="/favicon.ico" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #060913;
-      --card: rgba(13, 19, 35, 0.68);
-      --border: rgba(148, 163, 184, 0.16);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --cyan: #38bdf8;
-      --indigo: #818cf8;
-      --emerald: #34d399;
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    html, body {
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
-      overflow-x: hidden;
-    }
-
-    /* ================= LOADING SCREEN ================= */
-    #apiLoader {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: radial-gradient(circle at 50% 45%, #0d1528 0%, #050811 78%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s ease;
-    }
-    #apiLoader.is-done {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-    .loader-orb {
-      position: relative;
-      width: 80px;
-      height: 80px;
-      display: grid;
-      place-items: center;
-    }
-    .loader-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      border-top-color: var(--cyan);
-      border-right-color: var(--indigo);
-      animation: spin 1.05s linear infinite;
-    }
-    .loader-ring.inner {
-      inset: 10px;
-      border-top-color: var(--emerald);
-      border-left-color: var(--cyan);
-      border-right-color: transparent;
-      animation: spinReverse 0.8s linear infinite;
-    }
-    .loader-core {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      color: var(--cyan);
-      text-shadow: 0 0 14px rgba(56, 189, 248, 0.65);
-    }
-    .loader-bar-wrap {
-      width: 190px;
-      height: 3px;
-      background: rgba(148, 163, 184, 0.14);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-    .loader-bar {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--cyan), var(--indigo), var(--emerald));
-      animation: loadProgress 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .loader-status {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11.5px;
-      color: var(--muted);
-      letter-spacing: 0.04em;
-    }
-
-    /* ================= INTERACTIVE MOUSE BACKGROUND ================= */
-    #bgCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      pointer-events: none;
-    }
-    .bg-grid {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background-image:
-        linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
-      background-size: 52px 52px;
-      mask-image: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), black 10%, rgba(0,0,0,0.35) 45%, transparent 80%);
-      -webkit-mask-image: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), black 10%, rgba(0,0,0,0.35) 45%, transparent 80%);
-    }
-    .mouse-spotlight {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      background: radial-gradient(
-        520px circle at var(--mx, 50%) var(--my, 50%),
-        rgba(56, 189, 248, 0.14),
-        rgba(129, 140, 248, 0.06) 40%,
-        transparent 72%
-      );
-      transition: background 0.05s linear;
-    }
-
-    /* ================= CLICK RIPPLE ("KETUKAN MOUSE") ================= */
-    .click-ripple {
-      position: fixed;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 5;
-      transform: translate(-50%, -50%) scale(0.2);
-      border: 1.5px solid rgba(56, 189, 248, 0.85);
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45), inset 0 0 10px rgba(129, 140, 248, 0.35);
-      animation: rippleOut 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    .click-ripple.secondary {
-      border-color: rgba(129, 140, 248, 0.55);
-      animation-duration: 0.85s;
-    }
-
-    /* ================= CLEAN CENTERED CARD ================= */
-    .page-shell {
-      position: relative;
-      z-index: 2;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 28px 18px;
-    }
-
-    .alert-stack {
-      width: 100%;
-      max-width: 420px;
-      margin-bottom: 14px;
-    }
-    .alert-stack .alert {
-      border-radius: 12px;
-      padding: 11px 14px;
-      font-size: 13px;
-      border: 1px solid rgba(251, 113, 133, 0.35);
-      background: rgba(127, 29, 29, 0.55);
-      backdrop-filter: blur(12px);
-      color: #fecdd3;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
-      animation: slideDown 0.35s ease;
-    }
-    .alert-stack .alert.alert-success {
-      border-color: rgba(52, 211, 153, 0.4);
-      background: rgba(6, 78, 59, 0.6);
-      color: #a7f3d0;
-    }
-    .alert-stack .close {
-      background: none;
-      border: none;
-      color: inherit;
-      cursor: pointer;
-      font-size: 16px;
-      opacity: 0.8;
-    }
-
-    .auth-card {
-      position: relative;
-      width: 100%;
-      max-width: 420px;
-      padding: 36px 32px 30px;
-      border-radius: 22px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      box-shadow:
-        0 24px 70px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      opacity: 0;
-      transform: translateY(18px) scale(0.985);
-      animation: cardEnter 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.5s forwards;
-    }
-    /* Subtle animated top border highlight */
-    .auth-card::before {
-      content: '';
-      position: absolute;
-      inset: -1px;
-      border-radius: 22px;
-      padding: 1px;
-      background: linear-gradient(120deg, transparent 20%, rgba(56, 189, 248, 0.45), rgba(129, 140, 248, 0.45), transparent 80%);
-      background-size: 220% 220%;
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
-      animation: borderShimmer 6s ease-in-out infinite;
-    }
-
-    .brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 22px;
-    }
-    .api-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      background: rgba(56, 189, 248, 0.08);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--cyan);
-      letter-spacing: 0.04em;
-    }
-    .api-badge .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald);
-      animation: blink 1.5s infinite;
-    }
-    .method-tag {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 11px;
-      color: var(--muted);
-    }
-
-    .auth-title {
-      font-size: 25px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-    }
-    .auth-sub {
-      margin-top: 6px;
-      margin-bottom: 26px;
-      font-size: 13.5px;
-      color: var(--muted);
-    }
-
-    .field {
-      margin-bottom: 18px;
-    }
-    .field label {
-      display: block;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #cbd5e1;
-      margin-bottom: 7px;
-    }
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .input-icon {
-      position: absolute;
-      left: 14px;
-      color: var(--muted);
-      display: flex;
-      pointer-events: none;
-      transition: color 0.2s ease, transform 0.2s ease;
-    }
-    .input-wrap input {
-      width: 100%;
-      padding: 12.5px 42px 12.5px 42px;
-      border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(6, 10, 20, 0.65);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 14px;
-      outline: none;
-      transition: border-color 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
-    }
-    .input-wrap input::placeholder { color: #64748b; }
-    .input-wrap input:focus {
-      border-color: var(--cyan);
-      background: rgba(6, 10, 20, 0.9);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
-    }
-    .input-wrap:focus-within .input-icon {
-      color: var(--cyan);
-      transform: scale(1.06);
-    }
-    .toggle-pass {
-      position: absolute;
-      right: 12px;
-      background: none;
-      border: none;
-      color: var(--muted);
-      cursor: pointer;
-      padding: 4px;
-      display: flex;
-      border-radius: 6px;
-      transition: color 0.2s ease;
-    }
-    .toggle-pass:hover { color: var(--text); }
-
-    .btn-submit {
-      width: 100%;
-      margin-top: 6px;
-      padding: 13px 18px;
-      border: none;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #0ea5e9, #6366f1);
-      color: #ffffff;
-      font-family: inherit;
-      font-size: 14.5px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      box-shadow: 0 10px 26px rgba(56, 189, 248, 0.26);
-      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
-    }
-    .btn-submit:hover {
-      transform: translateY(-1.5px);
-      box-shadow: 0 14px 32px rgba(99, 102, 241, 0.42);
-      filter: brightness(1.06);
-    }
-    .btn-submit:active { transform: translateY(0); }
-    .btn-submit.is-loading {
-      opacity: 0.85;
-      pointer-events: none;
-    }
-    .btn-spinner {
-      width: 16px;
-      height: 16px;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      border-top-color: #fff;
-      border-radius: 50%;
-      display: none;
-      animation: spin 0.75s linear infinite;
-    }
-    .btn-submit.is-loading .btn-spinner { display: inline-block; }
-
-    .auth-footer {
-      margin-top: 22px;
-      padding-top: 18px;
-      border-top: 1px solid rgba(148, 163, 184, 0.14);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      color: var(--muted);
-    }
-    .auth-footer a {
-      color: var(--cyan);
-      text-decoration: none;
-      font-weight: 600;
-      transition: color 0.2s ease;
-    }
-    .auth-footer a:hover { color: #7dd3fc; text-decoration: underline; }
-
-    /* ================= KEYFRAMES ================= */
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes spinReverse { to { transform: rotate(-360deg); } }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-    @keyframes loadProgress { 0% { width: 0%; } 65% { width: 80%; } 100% { width: 100%; } }
-    @keyframes cardEnter { to { opacity: 1; transform: translateY(0) scale(1); } }
-    @keyframes slideDown { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes borderShimmer { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-    @keyframes rippleOut {
-      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.95; }
-      100% { transform: translate(-50%, -50%) scale(6.5); opacity: 0; }
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk | REST API</title>
+  <meta name="theme-color" content="#f2f4f8">
+  <link rel="icon" href="/favicon.ico">
+  <%- include('layouts/fx-head') %>
 </head>
 <body>
-  <!-- LOADING SCREEN -->
-  <div id="apiLoader" aria-hidden="true">
-    <div class="loader-orb">
-      <div class="loader-ring"></div>
-      <div class="loader-ring inner"></div>
-      <div class="loader-core">API</div>
-    </div>
-    <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
-    <div class="loader-status" id="loaderText">INITIALIZING AUTH...</div>
-  </div>
+  <%- include('layouts/fx-chrome') %>
+  <%- include('layouts/fx-bg') %>
 
-  <!-- INTERACTIVE MOUSE BACKGROUND -->
-  <canvas id="bgCanvas"></canvas>
-  <div class="bg-grid" id="bgGrid"></div>
-  <div class="mouse-spotlight" id="mouseSpotlight"></div>
-
-  <main class="page-shell">
-    <div class="alert-stack">
-      <%- include('layouts/alert') %>
-      <%- include('layouts/error') %>
+  <main class="fx-shell auth">
+    <div class="auth__top">
+      <%- include('layouts/fx-logo') %>
+      <div class="auth__tools">
+        <a class="auth__back" href="/">← Kembali ke beranda</a>
+        <%- include('layouts/fx-theme') %>
+      </div>
     </div>
 
-    <section class="auth-card" aria-label="Form Login REST API">
-      <div class="brand-row">
-        <span class="api-badge"><span class="dot"></span> REST API</span>
-        <span class="method-tag">POST /users/login</span>
+    <!-- Kerangka loading -->
+    <div class="card fx-skeleton" aria-hidden="true">
+      <div class="sk-stack">
+        <span class="sk sk--title" style="width:62%"></span>
+        <span class="sk sk--line" style="width:86%"></span>
+        <span class="sk sk--field" style="margin-top:12px"></span>
+        <span class="sk sk--field"></span>
+        <span class="sk sk--btn"></span>
+        <span class="sk sk--line" style="width:48%;margin-top:10px"></span>
+      </div>
+    </div>
+
+    <!-- Konten asli -->
+    <div class="fx-real">
+      <div class="alert-stack">
+        <%- include('layouts/alert') %>
+        <%- include('layouts/error') %>
       </div>
 
-      <h1 class="auth-title">Masuk ke Akun</h1>
-      <p class="auth-sub">Kelola API key dan pantau penggunaan endpoint Anda.</p>
+      <section class="card" data-tilt aria-labelledby="t">
+        <h1 id="t">Masuk ke akun</h1>
+        <p class="lede">Kelola API key dan pantau pemakaian endpoint-mu.</p>
 
-      <form action="/users/login" method="POST" id="loginForm">
-        <div class="field">
-          <label for="username">Username</label>
-          <div class="input-wrap">
-            <span class="input-icon">
+        <form action="/users/login" method="POST" data-fx-form="login" novalidate>
+          <div class="field">
+            <label for="username">Username</label>
+            <div class="input">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            </span>
-            <input id="username" type="text" name="username" placeholder="Masukkan username" autocomplete="username" required />
+              <input id="username" name="username" type="text" placeholder="username kamu" autocomplete="username" required>
+            </div>
           </div>
-        </div>
 
-        <div class="field">
-          <label for="password">Password</label>
-          <div class="input-wrap">
-            <span class="input-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            </span>
-            <input id="password" type="password" name="password" placeholder="Masukkan password" autocomplete="current-password" required />
-            <button type="button" class="toggle-pass" id="togglePass" aria-label="Tampilkan atau sembunyikan password">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </button>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <input id="password" name="password" type="password" placeholder="password kamu" autocomplete="current-password" required>
+              <button type="button" class="eye" data-eye="password" aria-label="Tampilkan atau sembunyikan password">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
+
+          <button type="submit" class="btn btn--primary">
+            <span class="btn__spin"></span><span class="btn__label">Masuk</span>
+          </button>
+        </form>
+
+        <div class="card__foot">
+          <span>Belum punya akun? <a href="/users/signup">Daftar</a></span>
         </div>
-
-        <button type="submit" class="btn-submit" id="submitBtn">
-          <span class="btn-spinner"></span>
-          <span id="submitText">Masuk</span>
-        </button>
-      </form>
-
-      <div class="auth-footer">
-        <a href="/users/signup">Buat akun baru</a>
-        <a href="/">← Beranda</a>
-      </div>
-    </section>
+      </section>
+    </div>
   </main>
 
-  <script>
-    // 1. Loading screen
-    (() => {
-      const loader = document.getElementById('apiLoader');
-      const loaderText = document.getElementById('loaderText');
-      const steps = ['INITIALIZING AUTH...', '200 OK · GATEWAY READY'];
-      setTimeout(() => { loaderText.textContent = steps[1]; }, 350);
-      window.addEventListener('load', () => {
-        setTimeout(() => loader.classList.add('is-done'), 700);
-      });
-      setTimeout(() => loader.classList.add('is-done'), 2000);
-    })();
-
-    // 2. Password toggle, submit state & alert close
-    (() => {
-      const pass = document.getElementById('password');
-      const toggle = document.getElementById('togglePass');
-      const form = document.getElementById('loginForm');
-      const btn = document.getElementById('submitBtn');
-      const txt = document.getElementById('submitText');
-
-      toggle.addEventListener('click', () => {
-        pass.type = pass.type === 'password' ? 'text' : 'password';
-      });
-      form.addEventListener('submit', () => {
-        btn.classList.add('is-loading');
-        txt.textContent = 'Memproses...';
-      });
-      document.querySelectorAll('.alert .close').forEach(b => {
-        b.addEventListener('click', () => b.closest('.alert')?.remove());
-      });
-    })();
-
-    // 3. Mouse-following background + Click ripple ("ketukan mouse")
-    (() => {
-      const canvas = document.getElementById('bgCanvas');
-      const ctx = canvas.getContext('2d');
-      const root = document.documentElement;
-      let w, h, nodes;
-      const mouse = { x: -9999, y: -9999, active: false };
-      const pulses = [];
-      const COUNT = 52;
-
-      function resize() {
-        w = canvas.width = window.innerWidth;
-        h = canvas.height = window.innerHeight;
-      }
-
-      function init() {
-        resize();
-        nodes = Array.from({ length: COUNT }, () => ({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          vx: (Math.random() - 0.5) * 0.5,
-          vy: (Math.random() - 0.5) * 0.5,
-          r: Math.random() * 1.8 + 1.1
-        }));
-      }
-
-      window.addEventListener('mousemove', (e) => {
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        mouse.active = true;
-        root.style.setProperty('--mx', e.clientX + 'px');
-        root.style.setProperty('--my', e.clientY + 'px');
-      });
-
-      window.addEventListener('mouseleave', () => {
-        mouse.active = false;
-      });
-
-      // Ketukan mouse: efek ripple + dorongan halus pada node canvas
-      window.addEventListener('mousedown', (e) => {
-        const r1 = document.createElement('span');
-        r1.className = 'click-ripple';
-        r1.style.left = e.clientX + 'px';
-        r1.style.top = e.clientY + 'px';
-        document.body.appendChild(r1);
-        r1.addEventListener('animationend', () => r1.remove());
-
-        const r2 = document.createElement('span');
-        r2.className = 'click-ripple secondary';
-        r2.style.left = e.clientX + 'px';
-        r2.style.top = e.clientY + 'px';
-        document.body.appendChild(r2);
-        r2.addEventListener('animationend', () => r2.remove());
-
-        pulses.push({ x: e.clientX, y: e.clientY, radius: 0, alpha: 0.7 });
-        nodes.forEach((n) => {
-          const dx = n.x - e.clientX;
-          const dy = n.y - e.clientY;
-          const d = Math.hypot(dx, dy);
-          if (d > 0 && d < 160) {
-            const force = (160 - d) / 160 * 2.2;
-            n.vx += (dx / d) * force;
-            n.vy += (dy / d) * force;
-          }
-        });
-      });
-
-      function draw() {
-        ctx.clearRect(0, 0, w, h);
-
-        // Gambar gelombang ketukan di canvas
-        for (let p = pulses.length - 1; p >= 0; p--) {
-          const pulse = pulses[p];
-          pulse.radius += 5.5;
-          pulse.alpha *= 0.94;
-          ctx.beginPath();
-          ctx.arc(pulse.x, pulse.y, pulse.radius, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(56, 189, 248, ${pulse.alpha})`;
-          ctx.lineWidth = 1.4;
-          ctx.stroke();
-          if (pulse.alpha < 0.03) pulses.splice(p, 1);
-        }
-
-        for (let i = 0; i < nodes.length; i++) {
-          const a = nodes[i];
-
-          // Tarikan lembut ke arah mouse jika dekat
-          if (mouse.active) {
-            const dx = mouse.x - a.x;
-            const dy = mouse.y - a.y;
-            const distM = Math.hypot(dx, dy);
-            if (distM < 180 && distM > 28) {
-              a.vx += (dx / distM) * 0.025;
-              a.vy += (dy / distM) * 0.025;
-            }
-          }
-
-          // Redam kecepatan berlebih setelah ketukan
-          a.vx *= 0.992;
-          a.vy *= 0.992;
-          if (Math.abs(a.vx) < 0.15) a.vx += (Math.random() - 0.5) * 0.03;
-          if (Math.abs(a.vy) < 0.15) a.vy += (Math.random() - 0.5) * 0.03;
-
-          a.x += a.vx;
-          a.y += a.vy;
-          if (a.x < 0 || a.x > w) a.vx *= -1;
-          if (a.y < 0 || a.y > h) a.vy *= -1;
-
-          ctx.beginPath();
-          ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.55)';
-          ctx.fill();
-
-          // Garis koneksi ke mouse
-          if (mouse.active) {
-            const distM = Math.hypot(a.x - mouse.x, a.y - mouse.y);
-            if (distM < 155) {
-              ctx.beginPath();
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(mouse.x, mouse.y);
-              ctx.strokeStyle = `rgba(56, 189, 248, ${(1 - distM / 155) * 0.42})`;
-              ctx.lineWidth = 1;
-              ctx.stroke();
-            }
-          }
-
-          // Garis koneksi antar node
-          for (let j = i + 1; j < nodes.length; j++) {
-            const b = nodes[j];
-            const dist = Math.hypot(a.x - b.x, a.y - b.y);
-            if (dist < 130) {
-              ctx.beginPath();
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(b.x, b.y);
-              ctx.strokeStyle = `rgba(129, 140, 248, ${(1 - dist / 130) * 0.25})`;
-              ctx.lineWidth = 1;
-              ctx.stroke();
-            }
-          }
-        }
-        requestAnimationFrame(draw);
-      }
-
-      window.addEventListener('resize', resize);
-      init();
-      draw();
-    })();
-  </script>
+  <script src="/js/fx.js"></script>
 </body>
 </html>

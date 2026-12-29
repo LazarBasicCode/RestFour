@@ -15,7 +15,8 @@
     <link rel="stylesheet" href="/css/row-select.css">
     <link rel="stylesheet" href="/css/notifications.css">
     <script>if (localStorage.theme !== 'light') document.body.classList.add('dark-mode');</script>
-    <aside class="app-sidebar" <%- user ? 'data-user="1"' : '' %>>
+    <aside class="app-sidebar" <%- user ? 'data-user="1"' : '' %>
+        data-user-name="<%= locals.user ? (locals.user.username || locals.user.email || '') : '' %>">
         <div class="sidebar-brand"><span class="material-symbols-outlined">hub</span>
             <div class="sidebar-brand-text"><span class="sidebar-brand-title">REST API</span><span
                     class="sidebar-brand-sub">

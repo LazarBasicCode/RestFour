@@ -11,17 +11,37 @@
         const jam = sekarang.getHours();
         const sapaan = jam < 11 ? 'Pagi' : jam < 15 ? 'Siang' : jam < 18 ? 'Sore' : 'Malam';
 
-        $('sapa').textContent = `Selamat ${sapaan}, ${$('sapa').dataset.nama}`;
-        $('jam').textContent = sekarang.toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit',
-        });
-        $('tgl').textContent = sekarang.toLocaleDateString('id-ID', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-        });
+        // Sapaan: nama pengguna dibungkus span supaya bisa di-highlight (dash-anim.js).
+        // Ditulis ulang hanya saat sapaannya berganti, agar animasi tidak terputus
+        // oleh refresh jam setiap 10 detik.
+        const elSapa = $('sapa');
+        if (elSapa.dataset.sapaan !== sapaan) {
+            const lamaAktif = !!elSapa.querySelector('.hl-name.is-on');
+            elSapa.dataset.sapaan = sapaan;
+            elSapa.textContent = `Selamat ${sapaan}, `;
+            const nama = document.createElement('span');
+            nama.className = 'hl-name' + (lamaAktif ? ' is-on' : '');
+            nama.textContent = elSapa.dataset.nama;
+            nama.dataset.text = elSapa.dataset.nama; // dipakai lapisan teks hitam di CSS
+            elSapa.appendChild(nama);
+        }
+
+        const setJika = (el, teks) => {
+            if (el.textContent !== teks) el.textContent = teks;
+        };
+        setJika(
+            $('jam'),
+            sekarang.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        );
+        setJika(
+            $('tgl'),
+            sekarang.toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            })
+        );
     }
 
     // ---------- API key: tampilkan / sembunyikan dan salin ----------

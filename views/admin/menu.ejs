@@ -4,8 +4,37 @@
     %>
     <link rel="stylesheet" href="/css/row-select.css">
     <link rel="stylesheet" href="/css/notifications.css">
-    <script>if (localStorage.theme !== 'light') document.body.classList.add('dark-mode');</script>
-    <aside class="app-sidebar" <%- user ? 'data-user="1"' : '' %>>
+    <link rel="stylesheet" href="/css/glass.css">
+    <script src="/js/theme.js"></script>
+    <script>
+        // Status loading + (jika datang dari halaman login) iris pembuka dari posisi tombol
+        (function () {
+            var r = document.documentElement;
+            window.__gxT0 = Date.now();
+            r.classList.add('gx-loading');
+            var raw = null;
+            try { raw = sessionStorage.getItem('fxEnter'); sessionStorage.removeItem('fxEnter'); } catch (e) {}
+            if (raw) {
+                try {
+                    var j = JSON.parse(raw);
+                    if (Date.now() - j.t < 20000) {
+                        var el = document.createElement('div');
+                        el.id = 'gx-enter';
+                        el.style.background = j.c;
+                        el.style.color = j.c === '#21273c' ? '#f8fafc' : '#2f3349';
+                        el.style.setProperty('--x', j.x + 'px');
+                        el.style.setProperty('--y', j.y + 'px');
+                        el.innerHTML = '<div class="gx-mark"><i></i><i></i><b>API</b></div><p>Menyiapkan dashboard…</p>';
+                        document.body.appendChild(el);
+                        setTimeout(function () { el.remove(); }, 6000);
+                    }
+                } catch (e) {}
+            }
+            setTimeout(function () { r.classList.remove('gx-loading'); }, 5000);
+        })();
+    </script>
+    <aside class="app-sidebar" <%- user ? 'data-user="1"' : '' %>
+        data-user-name="<%= locals.user ? (locals.user.username || locals.user.email || '') : '' %>">
         <div class="sidebar-brand"><span class="material-symbols-outlined">hub</span>
             <div class="sidebar-brand-text"><span class="sidebar-brand-title">REST API</span><span
                     class="sidebar-brand-sub">
@@ -27,3 +56,4 @@
     <input type="hidden" id="csrf" value="<%= csrf %>">
     <script src="/ui.js" defer></script>
     <script src="/sidebar-resize.js" defer></script>
+    <script src="/js/glass.js" defer></script>

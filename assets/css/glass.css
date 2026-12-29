@@ -1,0 +1,341 @@
+/* ==========================================================
+   glass.css — lapisan "liquid glass" untuk halaman dalam
+   (dashboard, kategori, endpoint, pengguna, backup).
+   Dimuat SETELAH style.css lewat views/admin/menu.ejs, jadi
+   cukup menimpa tampilan tanpa mengubah file lama.
+   ========================================================== */
+:root {
+  --gx-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --gx-ease: cubic-bezier(.22, 1, .36, 1);
+  --gx-edge: rgba(255, 255, 255, .85);
+  --gx-hi: rgba(255, 255, 255, .9);
+  --gx-shadow: 0 14px 34px -18px rgba(53, 62, 130, .35);
+  --gx-spec: rgba(255, 255, 255, .55);
+  --gx-sk: #dfe3f1;
+  --gx-sk-hi: rgba(255, 255, 255, .75);
+  --gx-blue: #3563ff;
+}
+body.dark-mode {
+  --gx-edge: rgba(255, 255, 255, .12);
+  --gx-hi: rgba(255, 255, 255, .14);
+  --gx-shadow: 0 18px 40px -18px rgba(0, 0, 0, .65);
+  --gx-spec: rgba(150, 170, 255, .22);
+  --gx-sk: #2c3553;
+  --gx-sk-hi: rgba(255, 255, 255, .08);
+  --gx-blue: #6b8dff;
+}
+@property --gx-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
+
+/* transisi antar halaman (browser yang mendukung) + tetesan tema */
+@view-transition { navigation: auto; }
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-vt::view-transition-old(root) { z-index: 1; }
+html.theme-vt::view-transition-new(root) { z-index: 2; }
+
+/* ---------- latar bercahaya di balik kaca ---------- */
+body { isolation: isolate; transition: background-color .5s ease, color .5s ease; }
+body::before {
+  content: ''; position: fixed; inset: -25%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(38% 38% at 18% 22%, rgba(91, 95, 239, .30), transparent 70%),
+    radial-gradient(34% 34% at 82% 14%, rgba(23, 160, 198, .24), transparent 70%),
+    radial-gradient(40% 40% at 72% 86%, rgba(255, 110, 150, .18), transparent 70%),
+    radial-gradient(30% 30% at 12% 84%, rgba(27, 184, 77, .14), transparent 70%);
+  filter: blur(26px);
+  animation: gxDrift 28s ease-in-out infinite alternate;
+}
+body.dark-mode::before {
+  background:
+    radial-gradient(38% 38% at 18% 22%, rgba(86, 116, 212, .34), transparent 70%),
+    radial-gradient(34% 34% at 82% 14%, rgba(42, 236, 243, .14), transparent 70%),
+    radial-gradient(40% 40% at 72% 86%, rgba(180, 90, 220, .20), transparent 70%),
+    radial-gradient(30% 30% at 12% 84%, rgba(61, 220, 132, .10), transparent 70%);
+}
+
+/* ---------- permukaan kaca ---------- */
+:is(.app-sidebar, .header-capsule, .stat-card, .filter-card, .header-profile-panel, .dropdown-panel, .notif-panel) {
+  background-color: color-mix(in srgb, var(--card) 58%, transparent) !important;
+  background-image: linear-gradient(180deg, var(--gx-hi), transparent 38%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(175%) !important;
+  backdrop-filter: blur(20px) saturate(175%) !important;
+  border: 1px solid var(--gx-edge) !important;
+  box-shadow: var(--gx-shadow), inset 0 1px 0 var(--gx-hi) !important;
+}
+:is(.table-card, .card, .dash-card) {
+  background-color: color-mix(in srgb, var(--card) 66%, transparent) !important;
+  border: 1px solid var(--gx-edge) !important;
+  box-shadow: var(--gx-shadow), inset 0 1px 0 var(--gx-hi) !important;
+}
+.app-sidebar { border-radius: 0 22px 22px 0 !important; border-left: 0 !important; }
+.header-capsule { border-radius: 20px !important; }
+
+/* kilau spekular yang mengikuti kursor */
+.gx-glass { position: relative; }
+.gx-glass::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(240px circle at var(--gx-x, 50%) var(--gx-y, 0%), var(--gx-spec), transparent 62%);
+  transition: opacity .35s ease;
+}
+.gx-glass:hover::after { opacity: 1; }
+body.dark-mode .gx-glass::after { mix-blend-mode: screen; }
+
+/* ---------- gestur: hover pegas, tekan memipih, miring 3D ---------- */
+.stat-card { transition: transform .55s var(--gx-spring), box-shadow .35s ease, background-color .4s ease !important; will-change: transform; }
+:is(.filter-card, .table-card, .dash-panel, .dash-card, .card:not(.modal-card)) { transition: box-shadow .35s ease, background-color .4s ease !important; }
+.stat-card:hover { transform: perspective(900px) translateY(-4px) scale(1.012) rotateX(var(--gx-rx, 0deg)) rotateY(var(--gx-ry, 0deg)) !important; box-shadow: 0 24px 44px -20px rgba(70, 80, 170, .5), inset 0 1px 0 var(--gx-hi) !important; }
+.stat-card:active { transform: perspective(900px) scale(.975) !important; transition-duration: .15s !important; }
+:is(.filter-card, .table-card, .dash-panel, .dash-card, .card:not(.modal-card)):hover { box-shadow: 0 22px 44px -22px rgba(70, 80, 170, .45), inset 0 1px 0 var(--gx-hi) !important; }
+
+:is(button, .btn-primary, .icon-btn, .btn, .nav-link, a.header-profile-menu-item) {
+  transition: transform .45s var(--gx-spring), background-color .25s ease, color .25s ease, box-shadow .3s ease, filter .25s ease;
+}
+:is(button, .btn-primary, .icon-btn, .btn):active { transform: scale(.93); transition-duration: .12s; }
+.btn-primary:hover { filter: brightness(1.08) saturate(1.1); box-shadow: 0 10px 24px -8px var(--primary) !important; }
+.icon-btn { border-radius: 14px; }
+.icon-btn:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); transform: scale(1.1) rotate(-6deg); }
+.gx-magnet { will-change: transform; }
+
+/* pil navigasi cair yang berpindah mengikuti kursor */
+.nav-group { position: relative; }
+.gx-pill {
+  position: absolute; left: 0; top: 0; width: 100%; height: 40px; border-radius: 12px; z-index: 0; pointer-events: none;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, transparent);
+  box-shadow: inset 0 1px 0 var(--gx-hi), 0 8px 20px -10px var(--primary);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  opacity: 0; transform: translateY(0);
+  transition: transform .55s var(--gx-spring), height .45s var(--gx-spring), opacity .25s ease;
+}
+.gx-pill.is-on { opacity: 1; }
+.gx-pill.is-stretch { height: 48px; }
+.nav-group .nav-link { z-index: 1; }
+.gx-has-pill .nav-link:hover,
+.gx-has-pill .nav-link.is-active { background: transparent !important; }
+
+/* ---------- panel & modal muncul seperti tetesan ---------- */
+.header-profile-dropdown.is-open .header-profile-panel,
+.notif-dropdown.is-open .notif-panel,
+.dropdown.is-open .dropdown-panel { animation: gxPop .45s var(--gx-spring) backwards; transform-origin: top right; }
+.modal-card { filter: blur(10px); transition: opacity .3s ease, visibility .3s ease, transform .6s var(--gx-spring), filter .35s ease !important; }
+.modal-card.is-active { filter: none; }
+.modal-card.is-dragging { transition: none !important; }
+.modal-card {
+  -webkit-backdrop-filter: blur(26px) saturate(180%) !important; backdrop-filter: blur(26px) saturate(180%) !important;
+  border: 1px solid var(--gx-edge) !important;
+  box-shadow: 0 40px 80px -30px rgba(10, 14, 40, .6), inset 0 1px 0 var(--gx-hi) !important;
+}
+.modal-backdrop { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transition: opacity .35s ease; }
+
+/* ---------- animasi masuk berurutan ---------- */
+html.gx-in :is(.gx-stagger) { animation: gxRise .8s var(--gx-spring) backwards; animation-delay: calc(var(--i, 0) * 65ms + 80ms); }
+html.gx-in .app-sidebar { animation: gxSide .9s var(--gx-ease) backwards; }
+html.gx-in .app-header { animation: gxDrop .8s var(--gx-spring) .1s backwards; }
+
+/* ---------- pindah halaman ---------- */
+.app-main { transition: opacity .25s ease, transform .3s var(--gx-ease), filter .25s ease; }
+html.gx-leaving .app-main { opacity: 0; transform: translateY(8px) scale(.985); filter: blur(6px); }
+
+/* ---------- progress bar atas ---------- */
+.gx-bar {
+  position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 100000; pointer-events: none;
+  background: linear-gradient(90deg, var(--primary), #17a0c6, #ff6e96);
+  box-shadow: 0 0 12px var(--primary);
+  transform-origin: left; transform: scaleX(0); transition: transform .4s var(--gx-ease), opacity .4s ease .2s;
+}
+.gx-bar.is-done { transform: scaleX(1); opacity: 0; }
+
+/* ---------- kerangka loading (skeleton) ---------- */
+/* Elemen .gx-skl disisipkan glass.js ke tiap panel, lalu dibuang saat halaman siap. */
+.gx-skl { display: none; }
+html.gx-loading .gx-has-skl { position: relative; overflow: hidden !important; pointer-events: none; min-height: 104px; }
+html.gx-loading .gx-has-skl > *:not(.gx-skl) { visibility: hidden !important; }
+html.gx-loading .gx-skl { display: grid; visibility: visible !important; position: absolute; inset: 20px; z-index: 5; align-content: start; gap: 12px; }
+html.gx-loading .gx-skl.is-stat { grid-template-columns: 46px 1fr; grid-template-rows: 14px 22px; column-gap: 14px; row-gap: 12px; align-content: center; }
+html.gx-loading .gx-skl.is-stat i:first-child { grid-row: 1 / span 2; width: 46px; height: 46px; border-radius: 14px; }
+html.gx-loading .gx-skl.is-table { gap: 16px; }
+html.gx-loading .gx-skl i {
+  display: block; position: relative; overflow: hidden; height: 12px; border-radius: 999px; background: var(--gx-sk);
+}
+html.gx-loading .gx-skl i::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(100deg, transparent 20%, var(--gx-sk-hi) 50%, transparent 80%);
+  transform: translateX(-100%); animation: gxShimmer 1.35s ease-in-out infinite;
+}
+html.gx-loading .gx-skl i.t { height: 18px; width: 38%; }
+html.gx-loading .gx-skl i.w90 { width: 90%; } html.gx-loading .gx-skl i.w70 { width: 70%; } html.gx-loading .gx-skl i.w55 { width: 55%; } html.gx-loading .gx-skl i.w40 { width: 40%; }
+html.gx-loading .gx-skl i.row { height: 30px; border-radius: 10px; }
+html.gx-loading .gx-skl i.block { height: 120px; border-radius: 16px; }
+html.gx-loading .app-header .header-capsule { opacity: .85; }
+
+/* ---------- klik: cincin + percikan ---------- */
+.gx-ripple {
+  position: fixed; z-index: 100001; pointer-events: none; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--primary); transform: translate(-50%, -50%) scale(.2);
+  animation: gxRing .7s var(--gx-ease) forwards;
+}
+.gx-ripple.two { border-color: #ff6e96; animation-duration: .95s; animation-delay: .06s; }
+.gx-spark {
+  position: fixed; z-index: 100001; pointer-events: none; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--primary); animation: gxSpark .7s var(--gx-ease) forwards;
+}
+.gx-spark:nth-of-type(odd) { background: #ff6e96; }
+.gx-wave { position: absolute; border-radius: 50%; pointer-events: none; background: rgba(255, 255, 255, .35); transform: scale(0); animation: gxWave .6s ease-out forwards; }
+:is(.btn-primary, .icon-btn, .btn) { position: relative; overflow: hidden; }
+
+/* ---------- masuk dari halaman login: iris terbuka dari tombol ---------- */
+#gx-enter {
+  position: fixed; inset: 0; z-index: 100002; display: grid; place-items: center; align-content: center; gap: 18px;
+  font: 600 14px "Public Sans", system-ui, sans-serif;
+  --gx-r: 0px;
+  -webkit-mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent var(--gx-r), #000 calc(var(--gx-r) + 2px));
+  mask-image: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent var(--gx-r), #000 calc(var(--gx-r) + 2px));
+  transition: --gx-r 1.05s cubic-bezier(.6, 0, .2, 1), opacity .4s ease .75s;
+}
+#gx-enter.is-open { --gx-r: 160vmax; opacity: 0; }
+#gx-enter .gx-mark { position: relative; width: 74px; height: 74px; transition: opacity .3s ease, transform .4s var(--gx-ease); }
+#gx-enter.is-open .gx-mark, #gx-enter.is-open p { opacity: 0; transform: scale(.85); }
+#gx-enter .gx-mark i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; }
+#gx-enter .gx-mark i:nth-child(1) { border-top-color: #5b5fef; animation: gxSpin 1s linear infinite; }
+#gx-enter .gx-mark i:nth-child(2) { inset: 11px; border-bottom-color: #ff6e96; animation: gxSpin .75s linear infinite reverse; }
+#gx-enter .gx-mark b { position: absolute; inset: 0; display: grid; place-items: center; font: 800 15px "Public Sans", sans-serif; }
+#gx-enter p { transition: opacity .3s ease, transform .4s var(--gx-ease); }
+
+/* ---------- keyframes ---------- */
+@keyframes gxDrift { to { transform: translate3d(5%, -4%, 0) scale(1.12) rotate(6deg); } }
+@keyframes gxShimmer { to { transform: translateX(100%); } }
+@keyframes gxRise { from { opacity: 0; translate: 0 34px; scale: .95; filter: blur(10px); } to { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
+@keyframes gxSide { from { opacity: 0; translate: -60px 0; } to { opacity: 1; translate: 0 0; } }
+@keyframes gxDrop { from { opacity: 0; translate: 0 -30px; scale: .96; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes gxPop { from { opacity: 0; translate: 0 -10px; scale: .86; filter: blur(8px); } to { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
+@keyframes gxRing { to { transform: translate(-50%, -50%) scale(7); opacity: 0; } }
+@keyframes gxSpark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+@keyframes gxWave { to { transform: scale(3.4); opacity: 0; } }
+@keyframes gxSpin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
+}
+@media (max-width: 991px) { .app-sidebar { border-radius: 0 22px 22px 0 !important; } }
+
+
+/* ==========================================================
+   Warna kartu diseragamkan: semua jadi biru
+   (ikon statistik + tiga kartu di panel sapaan)
+   ========================================================== */
+body .stat-icon:is(.primary, .warning, .info, .success, .danger) {
+  background: color-mix(in srgb, var(--gx-blue) 15%, transparent);
+  color: var(--gx-blue);
+  border: 1px solid color-mix(in srgb, var(--gx-blue) 38%, transparent);
+}
+body .stat-card:has(.stat-icon) { --stat-accent: var(--gx-blue); }
+
+/* ==========================================================
+   DASH PANEL — gambar latar + efek mengikuti kursor
+   ========================================================== */
+.dash-panel {
+  isolation: isolate;
+  background-color: #e6ebf6 !important; background-image: none !important;
+  border: 1px solid var(--gx-edge) !important; box-shadow: var(--gx-shadow), inset 0 1px 0 var(--gx-hi) !important;
+  color: var(--ink);
+}
+body.dark-mode .dash-panel { background-color: #111726 !important; }
+body .dash-panel { animation: none; }
+body:not(.dark-mode) .dash-panel::before, body:not(.dark-mode) .dash-panel::after { border-color: rgba(53, 99, 255, .32); }
+
+.gx-dp { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; --mx: 70%; --my: 40%; --px: 0px; --py: 0px; }
+.gx-dp-img, .gx-dp-lens i {
+  position: absolute; inset: -14px;
+  background: url('/img/dash-bg.jpg') center 26% / cover no-repeat;
+  transform: translate3d(var(--px), var(--py), 0) scale(1.06);
+  will-change: transform;
+}
+/* lensa: versi gambar yang lebih hidup, hanya terlihat di sekitar kursor */
+.gx-dp-lens {
+  position: absolute; inset: 0; opacity: 0; transition: opacity .4s ease;
+  -webkit-mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0, rgba(0,0,0,.55) 55%, transparent 100%);
+  mask-image: radial-gradient(circle 150px at var(--mx) var(--my), #000 0, rgba(0,0,0,.55) 55%, transparent 100%);
+}
+.gx-dp-lens i { filter: saturate(1.7) contrast(1.12) brightness(1.06); }
+.gx-dp-scrim { position: absolute; inset: 0; }
+body:not(.dark-mode) .gx-dp-scrim { background: linear-gradient(90deg, rgba(255,255,255,.74) 0%, rgba(255,255,255,.46) 34%, rgba(255,255,255,.06) 68%, rgba(255,255,255,0) 100%); }
+body.dark-mode .gx-dp-scrim { background: linear-gradient(90deg, rgba(9,13,26,.9) 0%, rgba(9,13,26,.66) 38%, rgba(9,13,26,.2) 72%, rgba(9,13,26,.06) 100%); }
+.gx-dp-spot {
+  position: absolute; inset: 0; opacity: 0; transition: opacity .4s ease;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255,255,255,.55), transparent 65%);
+  mix-blend-mode: soft-light;
+}
+body.dark-mode .gx-dp-spot { background: radial-gradient(280px circle at var(--mx) var(--my), rgba(120,150,255,.38), transparent 65%); mix-blend-mode: screen; }
+.dash-panel.is-hover .gx-dp-lens, .dash-panel.is-hover .gx-dp-spot { opacity: 1; }
+.gx-dp-orb {
+  position: absolute; z-index: 3; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+  border: 1.5px solid var(--gx-blue); background: color-mix(in srgb, var(--gx-blue) 14%, transparent);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  pointer-events: none; opacity: 0; transform: translate3d(var(--ox, 0px), var(--oy, 0px), 0) scale(.5);
+  transition: opacity .3s ease, scale .35s var(--gx-spring); will-change: transform;
+}
+.dash-panel.is-hover .gx-dp-orb { opacity: 1; scale: 1; }
+.dash-panel:active .gx-dp-orb { scale: .7; }
+
+/* teks panel mengikuti terang/gelap supaya selalu terbaca di atas gambar */
+body:not(.dark-mode) .dash-panel :is(.dash-welcome-brand, .dash-welcome-title, .dash-welcome-sub, .dash-welcome-clock-time, .dash-welcome-clock-date) { color: #10131c; text-shadow: 0 1px 14px rgba(255,255,255,.7); }
+body.dark-mode .dash-panel :is(.dash-welcome-brand, .dash-welcome-title, .dash-welcome-sub, .dash-welcome-clock-time, .dash-welcome-clock-date) { color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+body:not(.dark-mode) .dash-panel .dash-panel-divider { background: rgba(16,19,28,.18); }
+
+/* tiga kartu di panel: kaca biru di atas gambar */
+body .dash-panel .stat-hero-card {
+  background: color-mix(in srgb, var(--gx-blue) 16%, rgba(255,255,255,.62));
+  border: 1px solid color-mix(in srgb, var(--gx-blue) 34%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
+  color: #10131c; box-shadow: 0 12px 26px -16px rgba(30,50,140,.5), inset 0 1px 0 rgba(255,255,255,.7);
+}
+body.dark-mode .dash-panel .stat-hero-card {
+  background: color-mix(in srgb, var(--gx-blue) 24%, rgba(10,14,28,.66)); color: #fff;
+  box-shadow: 0 14px 30px -16px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.14);
+}
+body:not(.dark-mode) .dash-panel .stat-hero-card :is(code, .apikey-value, .stat-hero-value, .icon-btn) { color: #10131c; }
+
+/* ==========================================================
+   Animasi isi: angka naik, donat menyapu, garis digambar
+   ========================================================== */
+@property --gx-sweep { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+
+/* cincin donat digambar lewat pseudo-element supaya angka di tengah tidak ikut tersapu */
+.donut-chart { position: relative; background: none !important; }
+.donut-chart::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; z-index: 0;
+  background: conic-gradient(var(--donut-segments, #3a3a40 0% 100%));
+  -webkit-mask: radial-gradient(circle, transparent 51.5%, #000 52.5%), conic-gradient(#000 var(--gx-sweep), transparent var(--gx-sweep));
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle, transparent 51.5%, #000 52.5%), conic-gradient(#000 var(--gx-sweep), transparent var(--gx-sweep));
+  mask-composite: intersect;
+}
+.donut-chart > * { position: relative; z-index: 1; }
+html.gx-in .donut-chart::before { animation: gxSweep 1.9s cubic-bezier(.65, 0, .25, 1) backwards; animation-delay: calc(var(--i, 0) * 80ms + 400ms); }
+html.gx-in .donut-chart { animation: gxSpinIn 1.9s var(--gx-ease) backwards; animation-delay: calc(var(--i, 0) * 80ms + 400ms); }
+@keyframes gxSweep { from { --gx-sweep: 0deg; } to { --gx-sweep: 360deg; } }
+@keyframes gxSpinIn { from { rotate: -140deg; scale: .78; opacity: 0; } to { rotate: 0deg; scale: 1; opacity: 1; } }
+html.gx-in .donut-legend-item { animation: gxSide .9s var(--gx-ease) backwards; animation-delay: calc(var(--i, 0) * 80ms + 1050ms); }
+html.gx-in .trend-chart-svg { animation: gxDraw 1.5s cubic-bezier(.65, 0, .25, 1) backwards; animation-delay: calc(var(--i, 0) * 65ms + 250ms); }
+@keyframes gxDraw { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+
+/* Replay dashboard visuals alongside the text whenever their group re-enters view. */
+html .gx-replay.gx-stagger,
+.gx-replay:not(.gx-stagger) { animation: gxRise .8s var(--gx-spring) backwards; }
+html .gx-replay .donut-chart::before { animation: gxSweep 1.9s cubic-bezier(.65, 0, .25, 1) backwards; animation-delay: 0ms; }
+html .gx-replay .donut-chart { animation: gxSpinIn 1.9s var(--gx-ease) backwards; animation-delay: 0ms; }
+html .gx-replay .donut-legend-item { animation: gxSide .9s var(--gx-ease) backwards; animation-delay: calc(var(--gx-replay-index, 0) * 80ms + 1900ms); }
+html .gx-replay .trend-chart-svg { animation: gxDraw 1.5s cubic-bezier(.65, 0, .25, 1) backwards; animation-delay: 0ms; }
+
+.stat-value, .stat-hero-value, .donut-center-value { font-variant-numeric: tabular-nums; }
+
+/* ---------- anti-salin: teks tidak bisa diblok (klik dua kali / tarik mouse) ----------
+   Area yang tetap bisa disalin: kolom isian, blok kode, API key, hasil request.
+   Tambahkan class .selectable pada elemen lain yang ingin dibuat bisa disalin. */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable], .selectable, .selectable *,
+pre, code, .apikey-value, .user-endpoint-path, .user-endpoint-response-text {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default;
+}
+img, a { -webkit-user-drag: none; user-drag: none; }

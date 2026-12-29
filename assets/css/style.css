@@ -101,6 +101,19 @@ body.dark-mode {
     --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
+@keyframes uiScrollReveal {
+    from { opacity: 0; translate: 0 22px; scale: .98; filter: blur(7px); }
+    to { opacity: 1; translate: 0 0; scale: 1; filter: none; }
+}
+
+.scroll-replay {
+    animation: uiScrollReveal .72s cubic-bezier(.22, .68, 0, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scroll-replay { animation: none; }
+}
+
 /* Gradasi tipis di atas tiap panel (sheen), flat & profesional, tanpa glow */
 body.dark-mode .header-capsule,
 body.dark-mode .stat-card,
@@ -610,17 +623,11 @@ button {
 }
 
 .header-profile-text {
-    display: none;
+    display: flex;
     flex-direction: column;
     line-height: 1.25;
     min-width: 0;
     max-width: 170px;
-}
-
-@media (min-width: 640px) {
-    .header-profile-text {
-        display: flex;
-    }
 }
 
 .header-profile-name {
@@ -3237,15 +3244,24 @@ body.dark-mode {
 }
 
 .header-profile-caret {
-    display: none;
+    display: inline-flex;
     font-size: 18px !important;
     color: var(--ink-muted);
     transition: transform .15s ease;
 }
 
-@media (min-width: 640px) {
-    .header-profile-caret {
-        display: inline-flex;
+@media (max-width: 639px) {
+    .header-profile-text {
+        max-width: 82px;
+    }
+
+    .header-profile-role {
+        display: none;
+    }
+
+    .header-profile-trigger {
+        gap: 4px;
+        padding: 6px 4px;
     }
 }
 

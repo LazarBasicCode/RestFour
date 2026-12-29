@@ -1,4 +1,4 @@
-// Header, navigasi, tema, dan modal untuk halaman panel.
+// Header, navigasi, tema, modal, dan reveal konten halaman panel.
 const icon = (n) => `<span class="material-symbols-outlined">${n}</span>`;
 const main = document.querySelector('main'),
     aside = document.querySelector('aside');
@@ -13,34 +13,38 @@ document.querySelectorAll('[data-donut-color]').forEach((dot) => {
 main.querySelector('header')?.remove();
 const app = document.querySelector('.app-content');
 const peran = aside.dataset.user ? 'User' : 'Owner';
+const namaAkun = aside.dataset.userName || peran;
 app.insertAdjacentHTML(
     'afterbegin',
     `<header class="app-header"><div class="header-capsule"><div class="header-inner">
-${aside.dataset.user ? `<button type="button" class="sidebar-toggle-btn icon-btn" id="userSidebarToggle" aria-label="Buka navigasi">${icon('menu')}</button>` : ''}
+<button type="button" class="sidebar-toggle-btn icon-btn" id="sidebarToggle" aria-label="Buka navigasi" aria-expanded="false">${icon('menu')}</button>
 <div class="header-crumb"><span class="link">Dashboard</span><span>/</span><span class="current">${document.title}</span></div><div class="header-actions">
 <button type="button" class="icon-btn" id="tema" aria-label="Ganti tema">${icon('light_mode')}</button><div class="header-divider"></div>
 <div class="header-profile-dropdown"><button type="button" class="header-profile-trigger"><div class="header-profile-text"><span class="header-profile-name">${peran}</span><span class="header-profile-role">REST API</span></div><span class="material-symbols-outlined header-profile-caret">expand_more</span></button>
 <div class="header-profile-panel"><button type="button" class="header-profile-menu-item" id="ganti">${icon('lock')} Ganti password</button><div class="header-profile-menu-divider"></div><a class="header-profile-menu-item is-danger" href="/users/logout">${icon('logout')} Logout</a></div></div></div></div></div></header>`,
 );
+app.querySelector('.header-profile-name').textContent = namaAkun;
 const head = app.querySelector('.header-actions');
-if (aside.dataset.user) {
-    const overlay = document.createElement('div');
-    overlay.className = 'sidebar-overlay';
-    document.body.append(overlay);
-    const tutupSidebar = () => {
-        aside.classList.remove('is-open');
-        overlay.classList.remove('is-active');
-    };
-    document.getElementById('userSidebarToggle').onclick = () => {
-        aside.classList.toggle('is-open');
-        overlay.classList.toggle('is-active', aside.classList.contains('is-open'));
-    };
-    overlay.onclick = tutupSidebar;
-    aside.querySelectorAll('.nav-link').forEach((link) => (link.onclick = tutupSidebar));
-    document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') tutupSidebar();
-    });
-}
+const overlay = document.createElement('div');
+overlay.className = 'sidebar-overlay';
+document.body.append(overlay);
+const sidebarToggle = document.getElementById('sidebarToggle');
+const tutupSidebar = () => {
+    aside.classList.remove('is-open');
+    overlay.classList.remove('is-active');
+    sidebarToggle.setAttribute('aria-expanded', 'false');
+};
+sidebarToggle.onclick = () => {
+    const buka = !aside.classList.contains('is-open');
+    aside.classList.toggle('is-open', buka);
+    overlay.classList.toggle('is-active', buka);
+    sidebarToggle.setAttribute('aria-expanded', String(buka));
+};
+overlay.onclick = tutupSidebar;
+aside.querySelectorAll('.nav-link').forEach((link) => (link.onclick = tutupSidebar));
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') tutupSidebar();
+});
 // buka tutup dropdown; klik di luar menutup semuanya
 document.addEventListener('click', (e) => {
     const pemicu = e.target.closest('.header-profile-trigger, #notifBtn, .dropdown-trigger');
@@ -60,9 +64,12 @@ document.body.insertAdjacentHTML(
 const pw = document.getElementById('pw');
 document.getElementById('ganti').onclick = () => pw.showModal();
 
-document.getElementById('tema').onclick = () => {
+document.getElementById('tema').onclick = (e) => {
+    // tema dipakai bersama halaman publik lewat localStorage.theme (lihat js/theme.js)
+    if (window.fxTheme) return window.fxTheme.toggle(e.currentTarget);
     localStorage.theme = document.body.classList.toggle('dark-mode') ? 'dark' : 'light';
 };
+if (window.fxTheme) window.fxTheme.refresh();
 
 // modal bergaya SIDA: backdrop + modal-card, bisa digeser lewat judul, tutup dengan animasi
 document.querySelectorAll('.modal-card').forEach((m) => {
@@ -287,6 +294,82 @@ document.addEventListener('change', (e) => {
         });
     sinkron();
 });
+
+(() => {
+    if (
+        !('IntersectionObserver' in window) ||
+        (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
+        document.querySelector('.dash-panel')
+    ) return;
+
+    const targets = [
+        ...document.querySelectorAll(
+            '.dash-panel, .dash-card, .stats > *, .stat-card, .stat-hero-card, ' +
+            '.filter-card, .table-card, .app-main .card, .page-wrap > *, .user-endpoint-page .row > *',
+        ),
+    ].filter((el) => !el.closest('.modal-card, .app-sidebar, .app-header'));
+    if (!targets.length) return;
+
+    const sudahDiinisialisasi = new WeakSet();
+    const terlihat = new WeakSet();
+    const introAwal = document.documentElement.classList.contains('gx-loading');
+    let arah = 1;
+    let yTerakhir = window.scrollY;
+
+    window.addEventListener(
+        'scroll',
+        () => {
+            const y = window.scrollY;
+            if (y !== yTerakhir) arah = y > yTerakhir ? 1 : -1;
+            yTerakhir = y;
+        },
+        { passive: true },
+    );
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            const masuk = [];
+            entries.forEach((entry) => {
+                const el = entry.target;
+                const cukupTerlihat =
+                    entry.isIntersecting &&
+                    (entry.intersectionRatio >= 0.2 ||
+                        entry.intersectionRect.height >= window.innerHeight * 0.4);
+
+                if (!sudahDiinisialisasi.has(el)) {
+                    sudahDiinisialisasi.add(el);
+                    if (cukupTerlihat) {
+                        terlihat.add(el);
+                        if (!introAwal) masuk.push({ el, atas: entry.boundingClientRect.top });
+                    }
+                    return;
+                }
+
+                if (cukupTerlihat && !terlihat.has(el)) {
+                    terlihat.add(el);
+                    masuk.push({ el, atas: entry.boundingClientRect.top });
+                } else if (!entry.isIntersecting && terlihat.has(el)) {
+                    terlihat.delete(el);
+                    el.classList.remove('scroll-replay');
+                }
+            });
+
+            masuk
+                .sort((a, b) => (a.atas - b.atas) * arah)
+                .forEach((item, index) => {
+                    window.setTimeout(() => {
+                        if (!terlihat.has(item.el)) return;
+                        item.el.classList.remove('scroll-replay');
+                        void item.el.offsetWidth;
+                        item.el.classList.add('scroll-replay');
+                    }, index * 140);
+                });
+        },
+        { threshold: Array.from({ length: 6 }, (_, index) => index / 5) },
+    );
+
+    targets.forEach((el) => observer.observe(el));
+})();
 document.querySelectorAll('[data-one]').forEach((b) =>
     b.addEventListener(
         'click',

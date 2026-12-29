@@ -29,12 +29,7 @@ router.post('/login', async (req, res, next) => {
    passport.authenticate('local', {
       successRedirect: '/beranda',
       failureRedirect: '/users/login',
-      failureFlash: `<div class="alert alert-danger">
-                  <button type="button" aria-hidden="true" class="close" data-dismiss="alert" aria-label="Close">
-                    <i class="tim-icons icon-simple-remove"></i>
-                  </button>
-                  <span><b>Username or password not found</span>
-                </div>`,
+      failureFlash: 'Username atau password salah',
    })(req, res, next);
 });
 //Verifikasi email
