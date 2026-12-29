@@ -76,11 +76,11 @@
               <p>File backup berisi data pribadi dan hash password pengguna. Simpan di tempat aman dan jangan dibagikan.</p>
             </div>
             <div class="backup-create-actions">
-              <a class="btn-primary" href="/admin/backup/unduh">
+              <a class="btn-primary" href="/backup/unduh">
                 <span class="material-symbols-outlined">download</span>
                 <span>Buat &amp; Unduh</span>
               </a>
-              <form method="post" action="/admin/backup">
+              <form method="post" action="/backup">
                 <input type="hidden" name="csrf" value="<%= csrf %>">
                 <button class="btn-sec" name="action" value="buat" type="submit">
                   <span class="material-symbols-outlined">save</span>
@@ -132,7 +132,7 @@
                       <td data-label="Ukuran"><%= (f.size / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 }) %> KB</td>
                       <td data-label="Baris"><%= Number.isSafeInteger(f.jumlahBaris) ? f.jumlahBaris.toLocaleString('id-ID') : '-' %></td>
                       <td data-label="Aksi" class="act">
-                        <form method="post" action="/admin/backup" onsubmit="return atur(event)" class="row-actions">
+                        <form method="post" action="/backup" onsubmit="return atur(event)" class="row-actions">
                           <input type="hidden" name="csrf" value="<%= csrf %>">
                           <input type="hidden" name="nama" value="<%= f.nama %>">
                           <input type="hidden" name="konfirmasi">
@@ -190,7 +190,7 @@
     }
     async function unggah(file) {
       if (!file || !tanya()) return;
-      const r = await fetch('/admin/backup/unggah', {
+      const r = await fetch('/backup/unggah', {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain', 'x-csrf': '<%= csrf %>' },
         body: await file.text()

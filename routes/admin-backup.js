@@ -117,7 +117,7 @@ module.exports = (router, wrap) => {
                     return res.status(400).send('Ketik PULIHKAN untuk memulihkan');
                 await pulihkan(JSON.parse(fs.readFileSync(file)), req.user.username || req.user.email);
             }
-            res.redirect('/admin/backup');
+            res.redirect('/backup');
         }),
     );
 

@@ -139,7 +139,7 @@
         const requestUrl = new URL(activeUrl.pathname, window.location.origin);
         requestUrl.searchParams.set('apikey', apiKey.value);
         fields.querySelectorAll('input[name]').forEach((input) => {
-            requestUrl.searchParams.append(input.name, input.value);
+            requestUrl.searchParams.set(input.name, input.value);
         });
 
         clearResponse();

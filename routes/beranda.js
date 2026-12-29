@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const crypto = require('crypto');
-const { isAuthenticated } = require('../lib/auth');
+const { isAuthenticated, isOwnerUser } = require('../lib/auth');
 const { getHashedPassword } = require('../lib/functions');
 const { User, Endpoint, Usage, Log } = require('../MongoDB/schema');
 
@@ -192,12 +192,15 @@ async function tampil(req, res, owner) {
         }));
     }
 
+    const isVip = !!(me.vipPermanent || (me.vipUntil && new Date(me.vipUntil) > new Date()));
+
     res.render('admin/dashboard', {
         layout: false,
         csrf: req.session.csrf,
         biasa: !owner,
+        canCustomKey: owner || isVip,
         per,
-        me,
+        me: isOwnerUser(req) ? { ...me, limit: '∞' } : me,
         statList,
         barDatasets,
         aktivitas,
@@ -211,13 +214,16 @@ async function tampil(req, res, owner) {
 router.use(isAuthenticated, (req, res, next) => {
     req.session.csrf = req.session.csrf || crypto.randomBytes(24).toString('hex');
 
-    if (req.method === 'POST' && req.body.csrf !== req.session.csrf) {
+    if (req.method === 'POST' && (req.get('x-csrf') || req.body.csrf) !== req.session.csrf) {
         return res.status(403).send('Token tidak valid');
     }
+    res.locals.csrf = req.session.csrf;
     next();
 });
 
-router.get('/', (req, res, next) => tampil(req, res, false).catch(next));
+// Satu alamat untuk semua: user biasa dan Owner sama-sama masuk ke /beranda.
+// Owner mendapat tampilan Owner, user mendapat tampilan user.
+router.get('/', (req, res, next) => tampil(req, res, isOwnerUser(req)).catch(next));
 
 router.post('/password', async (req, res, next) => {
     try {
@@ -238,5 +244,33 @@ router.post('/password', async (req, res, next) => {
     }
 });
 
+router.post('/apikey', async (req, res, next) => {
+    try {
+        const me = await User.findById(req.user._id).lean();
+        const isVip = !!(me && (me.vipPermanent || (me.vipUntil && new Date(me.vipUntil) > new Date())));
+        if (!isOwnerUser(req) && !isVip) {
+            return res.status(403).json({ ok: false, message: 'Fitur custom API key khusus Admin dan VIP' });
+        }
+
+        const newKey = String(req.body.apikey || '').trim();
+        if (!/^[A-Za-z0-9_-]{4,40}$/.test(newKey)) {
+            return res.status(400).json({
+                ok: false,
+                message: 'API key harus 4-40 karakter (huruf, angka, _ atau -)',
+            });
+        }
+
+        const exists = await User.findOne({ apikey: newKey, _id: { $ne: req.user._id } }).lean();
+        if (exists) {
+            return res.status(409).json({ ok: false, message: 'API key sudah digunakan pengguna lain' });
+        }
+
+        await User.updateOne({ _id: req.user._id }, { apikey: newKey });
+        await Log.create({ text: `${req.user.username} ubah apikey` });
+        res.json({ ok: true, apikey: newKey });
+    } catch (e) {
+        next(e);
+    }
+});
+
 module.exports = router;
-module.exports.tampil = tampil;

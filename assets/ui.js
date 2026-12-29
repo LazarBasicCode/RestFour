@@ -168,9 +168,9 @@ if (!aside.dataset.user) {
     );
     head.insertAdjacentHTML(
         'afterbegin',
-        '<form action="/admin/cari"><input name="q" placeholder="Cari..." aria-label="Cari"></form>',
+        '<form action="/cari"><input name="q" placeholder="Cari..." aria-label="Cari"></form>',
     );
-    fetch('/admin/notif')
+    fetch('/notif')
         .then((r) => r.json())
         .then((d) => {
             const n = document.getElementById('notif');

@@ -43,7 +43,7 @@
 </head>
 
 <body class="user-api-shell">
-  <%- include('admin/menu', { page: 'Islamic API', biasa: true, csrf: csrf }) %>
+  <%- include('owner/menu', { page: 'Islamic API', biasa: true, csrf: csrf }) %>
   <div class="wrapper">
     <div class="sidebar">
       <div class="sidebar-wrapper">
@@ -510,7 +510,7 @@
           </div>
         </div>
       </footer>
-    <%- include('admin/user-endpoint-modal', { apikey }) %>
+    <%- include('owner/user-endpoint-modal', { apikey }) %>
       </main>
     </div>
   </div>

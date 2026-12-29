@@ -53,6 +53,71 @@
                 window.prompt('Salin API key:', nilai.dataset.key);
             }
         });
+
+        const tombolEdit = $('apikeyEdit');
+        const boxEdit = $('apikeyEditBox');
+        const inputEdit = $('apikeyInput');
+        const tombolSimpan = $('apikeySave');
+        const tombolBatal = $('apikeyCancel');
+        const msgEdit = $('apikeyMsg');
+
+        if (tombolEdit && boxEdit && inputEdit && tombolSimpan && tombolBatal) {
+            const tutup = () => {
+                boxEdit.hidden = true;
+                boxEdit.style.display = 'none';
+                msgEdit.textContent = '';
+            };
+
+            tombolEdit.addEventListener('click', () => {
+                const buka = boxEdit.hidden;
+                if (buka) {
+                    inputEdit.value = nilai.dataset.key || '';
+                    msgEdit.textContent = '';
+                    boxEdit.hidden = false;
+                    boxEdit.style.display = 'flex';
+                    inputEdit.focus();
+                } else {
+                    tutup();
+                }
+            });
+
+            tombolBatal.addEventListener('click', tutup);
+
+            const simpan = async () => {
+                const val = inputEdit.value.trim();
+                msgEdit.textContent = 'Menyimpan...';
+                try {
+                    const r = await fetch('/beranda/apikey', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'x-csrf': boxEdit.dataset.csrf || '',
+                        },
+                        body: JSON.stringify({ apikey: val }),
+                    });
+                    const d = await r.json();
+                    if (!r.ok || !d.ok) {
+                        msgEdit.textContent = d.message || 'Gagal menyimpan API key';
+                        return;
+                    }
+                    nilai.dataset.key = d.apikey;
+                    if (terlihat) nilai.textContent = d.apikey;
+                    tutup();
+                    ikon(tombolEdit, 'check');
+                    setTimeout(() => ikon(tombolEdit, 'edit'), 1500);
+                } catch (e) {
+                    msgEdit.textContent = e.message || 'Gagal menghubungi server';
+                }
+            };
+
+            tombolSimpan.addEventListener('click', simpan);
+            inputEdit.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    simpan();
+                }
+            });
+        }
     }
 
     // ---------- Bar chart per periode ----------

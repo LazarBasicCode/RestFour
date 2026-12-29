@@ -16,10 +16,15 @@ async function addUser(username, email, password, apikey) {
 }
 module.exports.addUser = addUser
 
+// Owner = akun dengan email ownerEmail: limit tak terbatas dan otomatis VIP
+const isOwnerEmail = (email) => !!(global.ownerEmail && email === global.ownerEmail);
+module.exports.isOwnerEmail = isOwnerEmail
+
 async function limitAdd(apikey) {
    let key = await User.findOne({
       apikey: apikey
    });
+   if (!key || isOwnerEmail(key.email)) return;
    let min = key.limit - 1;
    User.updateOne({
       apikey: apikey
@@ -81,6 +86,7 @@ module.exports.resetAllLimit = resetAllLimit;
 
 async function isLimit(apikey) {
         let key = await User.findOne({apikey: apikey});
+        if (isOwnerEmail(key.email)) return false;
         if (key.limit <= 0){
             return true;
         } else {
@@ -91,12 +97,12 @@ module.exports.isLimit = isLimit;
 
 async function checkLimit(apikey) {
         let key = await User.findOne({apikey: apikey});
-        return key.limit;
+        return isOwnerEmail(key.email) ? 'Unlimited' : key.limit;
     }
 module.exports.checkLimit = checkLimit;
 
 async function getApikey(id) {
         let users = await User.findOne({_id: id});
-        return {apikey: users.apikey, username: users.username, limit:users.limit};
+        return {apikey: users.apikey, username: users.username, limit: isOwnerEmail(users.email) ? 'Unlimited' : users.limit};
     }
 module.exports.getApikey = getApikey;

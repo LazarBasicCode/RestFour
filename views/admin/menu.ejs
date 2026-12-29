@@ -1,16 +1,6 @@
-<% const user=typeof biasa !=='undefined' && biasa; const menu=user ? [
-    ['dashboard','Dashboard','/beranda'],
-    ['face','Cecan API','/cecan'],
-    ['download','Download API','/downloader'],
-    ['newspaper','News API','/news'],
-    ['image','Photooxy API','/photooxy'],
-    ['search','Search API','/search'],
-    ['favorite','NSFW API','/nsfw'],
-    ['mosque','Islamic API','/islam'],
-    ['sports_esports','Games API','/game'],
-    ['language','Others API','/other'],
-] :
-    [['dashboard','Dashboard','/admin/dashboard'],['api','Endpoint','/admin/endpoint'],['group','Pengguna','/admin'],['backup','Backup','/admin/backup']];
+<% const user=typeof biasa !=='undefined' && biasa; const menu=user ? [['dashboard','Dashboard','/beranda']].concat((global.apiCategories || []).map(c => [c.icon, c.menu, '/' + c.slug]))
+ :
+    [['dashboard','Dashboard','/beranda'],['api','Endpoint','/endpoint'],['group','Pengguna','/pengguna'],['backup','Backup','/backup']];
     %>
     <link rel="stylesheet" href="/css/row-select.css">
     <link rel="stylesheet" href="/css/notifications.css">

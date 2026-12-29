@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="id" data-pal="mawar">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Backup</title>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+    rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/bridge.css">
+</head>
+
+<body><%- include('menu', { page: 'Backup' }) %>
+  <% const ringkasanData = typeof jumlahData !== 'undefined' ? jumlahData : null; %>
+  <div class="app-content">
+    <main class="app-main">
+      <div class="page-wrap">
+        <div class="title-bar">
+          <div>
+            <h1 class="page-title">Backup &amp; Restore</h1>
+            <p class="page-subtitle">Unduh data REST API sebagai file JSON, atau pulihkan data dari backup.</p>
+          </div>
+        </div>
+
+        <section class="stat-grid backup-overview">
+          <div class="stat-card">
+            <div class="stat-info">
+              <span class="stat-label">Total data saat ini</span>
+              <span class="stat-value"><%= ringkasanData ? ringkasanData.total.toLocaleString('id-ID') : '-' %></span>
+              <small><%= ringkasanData ? 'Baris di 3 koleksi' : 'Jumlah data belum tersedia' %></small>
+            </div>
+            <div class="stat-icon primary"><span class="material-symbols-outlined">database</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-info">
+              <span class="stat-label">Backup tersimpan</span>
+              <span class="stat-value"><%= files.length.toLocaleString('id-ID') %></span>
+              <small>File di server</small>
+            </div>
+            <div class="stat-icon info"><span class="material-symbols-outlined">cloud_done</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-info">
+              <span class="stat-label">Backup terakhir</span>
+              <span class="stat-value backup-last-date">
+                <%= files[0] && (files[0].mtime || files[0].mtimeMs)
+                  ? new Date(files[0].mtime || files[0].mtimeMs).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
+                  : '-' %>
+              </span>
+              <small><%= files[0] ? files[0].nama : 'Belum ada backup' %></small>
+            </div>
+            <div class="stat-icon success"><span class="material-symbols-outlined">schedule</span></div>
+          </div>
+        </section>
+
+        <section class="table-card backup-create-card">
+          <div class="table-card-header">
+            <div>
+              <h2 class="table-card-title">Buat Backup</h2>
+              <p class="table-card-subtitle">Simpan salinan semua data REST API untuk pemulihan nanti.</p>
+            </div>
+          </div>
+          <div class="backup-create-body">
+            <div class="backup-collection-list" aria-label="Jumlah data yang akan disertakan">
+              <span class="backup-collection-chip"><b><%= ringkasanData ? ringkasanData.users.toLocaleString('id-ID') : '-' %></b> Pengguna</span>
+              <span class="backup-collection-chip"><b><%= ringkasanData ? ringkasanData.endpoints.toLocaleString('id-ID') : '-' %></b> Endpoint</span>
+              <span class="backup-collection-chip"><b><%= ringkasanData ? ringkasanData.usage.toLocaleString('id-ID') : '-' %></b> Pemakaian</span>
+            </div>
+            <div class="backup-warning">
+              <span class="material-symbols-outlined">lock</span>
+              <p>File backup berisi data pribadi dan hash password pengguna. Simpan di tempat aman dan jangan dibagikan.</p>
+            </div>
+            <div class="backup-create-actions">
+              <a class="btn-primary" href="/backup/unduh">
+                <span class="material-symbols-outlined">download</span>
+                <span>Buat &amp; Unduh</span>
+              </a>
+              <form method="post" action="/backup">
+                <input type="hidden" name="csrf" value="<%= csrf %>">
+                <button class="btn-sec" name="action" value="buat" type="submit">
+                  <span class="material-symbols-outlined">save</span>
+                  <span>Simpan di Server</span>
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="table-card">
+          <div class="table-card-header">
+            <div>
+              <h2 class="table-card-title">Backup di Server</h2>
+              <p class="table-card-subtitle">File backup tersimpan di server ini.</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table backup-table">
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th>Dibuat</th>
+                  <th>Oleh</th>
+                  <th>Ukuran</th>
+                  <th>Baris</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (files.length) { %>
+                  <% files.forEach((f) => { %>
+                    <tr>
+                      <td data-label="File">
+                        <span class="backup-file-name"><%= f.nama %></span>
+                        <% if (f.nama.startsWith('sebelum-pulihkan')) { %>
+                          <span class="badge badge-warning">Pre-restore</span>
+                        <% } %>
+                        <% if (f.valid === false) { %>
+                          <span class="badge badge-danger">Tidak valid</span>
+                        <% } %>
+                      </td>
+                      <td data-label="Dibuat">
+                        <%= (f.mtime || f.mtimeMs)
+                          ? new Date(f.mtime || f.mtimeMs).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' })
+                          : '-' %>
+                      </td>
+                      <td data-label="Oleh"><%= f.dibuatOleh || '-' %></td>
+                      <td data-label="Ukuran"><%= (f.size / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 }) %> KB</td>
+                      <td data-label="Baris"><%= Number.isSafeInteger(f.jumlahBaris) ? f.jumlahBaris.toLocaleString('id-ID') : '-' %></td>
+                      <td data-label="Aksi" class="act">
+                        <form method="post" action="/backup" onsubmit="return atur(event)" class="row-actions">
+                          <input type="hidden" name="csrf" value="<%= csrf %>">
+                          <input type="hidden" name="nama" value="<%= f.nama %>">
+                          <input type="hidden" name="konfirmasi">
+                          <button class="row-action-btn" name="action" value="unduh" title="Unduh" aria-label="Unduh backup">
+                            <span class="material-symbols-outlined">download</span>
+                          </button>
+                          <button class="row-action-btn" name="action" value="pulihkan" title="Pulihkan"
+                            aria-label="Pulihkan backup" <%= f.valid === false ? 'disabled' : '' %>>
+                            <span class="material-symbols-outlined">settings_backup_restore</span>
+                          </button>
+                          <button class="row-action-btn is-secondary" name="action" value="hapus" title="Hapus"
+                            aria-label="Hapus backup">
+                            <span class="material-symbols-outlined">delete</span>
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                <% } else { %>
+                  <tr><td class="backup-empty" colspan="6">Belum ada backup tersimpan di server.</td></tr>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="table-card backup-restore-card">
+          <div class="table-card-header">
+            <div>
+              <h2 class="table-card-title">Pulihkan dari File</h2>
+              <p class="table-card-subtitle">Unggah file backup JSON. Data saat ini tidak berubah sebelum konfirmasi.</p>
+            </div>
+          </div>
+          <label class="backup-dropzone" id="drop">
+            <span class="material-symbols-outlined">upload_file</span>
+            <strong>Pilih atau tarik file backup ke sini</strong>
+            <small>Format .json, maksimal 20 MB</small>
+            <input type="file" id="berkas" accept=".json,application/json" hidden>
+          </label>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const berkas = document.getElementById('berkas');
+    const drop = document.getElementById('drop');
+    const tanya = () => prompt('Data sekarang akan ditimpa. Ketik PULIHKAN') === 'PULIHKAN';
+    function atur(e) {
+      const a = e.submitter.value;
+      if (a === 'hapus') return confirm('Hapus backup ini?') && confirm('Yakin? Tidak bisa dibatalkan.');
+      if (a !== 'pulihkan') return true;
+      if (!tanya()) return false;
+      e.target.elements.konfirmasi.value = 'PULIHKAN';
+      return true;
+    }
+    async function unggah(file) {
+      if (!file || !tanya()) return;
+      const r = await fetch('/backup/unggah', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain', 'x-csrf': '<%= csrf %>' },
+        body: await file.text()
+      });
+      alert(await r.text());
+      if (r.ok) location.reload();
+    }
+    berkas.addEventListener('change', () => unggah(berkas.files[0]));
+    drop.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      drop.classList.add('is-dragover');
+    });
+    drop.addEventListener('dragleave', () => drop.classList.remove('is-dragover'));
+    drop.addEventListener('drop', (e) => {
+      e.preventDefault();
+      drop.classList.remove('is-dragover');
+      unggah(e.dataTransfer.files[0]);
+    });
+  </script>
+</body>
+
+</html>

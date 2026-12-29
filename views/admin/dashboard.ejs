@@ -140,7 +140,36 @@
                                     >
                                         <span class="material-symbols-outlined">content_copy</span>
                                     </button>
+                                    <% if (typeof canCustomKey !== 'undefined' && canCustomKey) { %>
+                                    <button
+                                        type="button"
+                                        class="icon-btn"
+                                        id="apikeyEdit"
+                                        aria-label="Custom API key"
+                                        title="Custom API key"
+                                    >
+                                        <span class="material-symbols-outlined">edit</span>
+                                    </button>
+                                    <% } %>
                                 </div>
+                                <% if (typeof canCustomKey !== 'undefined' && canCustomKey) { %>
+                                <div id="apikeyEditBox" data-csrf="<%= csrf %>" hidden style="margin-top:10px;display:none;gap:6px;flex-wrap:wrap;align-items:center;">
+                                    <input
+                                        type="text"
+                                        id="apikeyInput"
+                                        value="<%= me.apikey %>"
+                                        minlength="4"
+                                        maxlength="40"
+                                        placeholder="API key baru (4-40 karakter)"
+                                        style="flex:1;min-width:140px;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.25);background:rgba(0,0,0,0.25);color:inherit;font-size:13px;"
+                                    />
+                                    <button type="button" id="apikeySave" class="btn-primary" style="padding:6px 12px;font-size:12px;">Simpan</button>
+                                    <button type="button" id="apikeyCancel" class="icon-btn" aria-label="Batal" title="Batal">
+                                        <span class="material-symbols-outlined">close</span>
+                                    </button>
+                                    <div id="apikeyMsg" style="width:100%;font-size:12px;margin-top:2px;"></div>
+                                </div>
+                                <% } %>
                             </div>
 
                             <div class="stat-hero-card hero-info">

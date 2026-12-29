@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/bridge.css">
+  <link rel="stylesheet" href="/css/user-endpoints.css">
 </head>
 
 <body><%- include('menu', { page: 'Endpoint' }) %>
@@ -53,7 +54,7 @@
             </div>
           </div>
           <div class="table-card">
-            <form method="post" action="/admin/endpoint" id="f"><input type="hidden" name="csrf"
+            <form method="post" action="/endpoint" id="f"><input type="hidden" name="csrf"
                 value="<%= csrf %>">
               <div class="sel-bar" data-sel-bar>
                 <div class="sel-bar-info"><strong data-sel-count>0</strong><span>endpoint dipilih</span></div>
@@ -155,32 +156,221 @@
           data-edit-endpoint-submit>Terapkan</button>
       </div>
     </div>
-    <div class="modal-card endpoint-test-modal" id="uji">
-      <h3></h3>
-      <div class="uji-grid">
-        <div class="uji-left"><span class="field-label">Kegunaan</span>
-          <p class="endpoint-test-description">Coba endpoint ini langsung dari panel. Isi API key dan parameter,
-            lalu kirim untuk melihat responsnya.</p>
-        </div>
-        <div class="modal-body endpoint-test-body"><label>API key<input id="key"></label><label>Parameter (contoh:
-            url=https://...&amp;q=halo)<input id="par"></label><button type="button" id="kirim"
-            class="btn-primary">Kirim</button>
-          <pre id="hasil" class="endpoint-test-result"></pre>
-        </div>
-      </div>
+    <div class="modal-card user-endpoint-modal" id="uji">
+      <h3 id="ujiTitle">Coba Endpoint</h3>
+      <p class="modal-subtitle" id="ujiSubtitle">Dokumentasi endpoint dan pengujian langsung</p>
+      <form class="user-endpoint-modal-body" id="ujiForm">
+        <section class="user-endpoint-docs" aria-label="Detail endpoint">
+          <div class="user-endpoint-method">GET</div>
+          <code class="user-endpoint-path" id="ujiPath"></code>
+          <p class="user-endpoint-summary" id="ujiSummary"></p>
+
+          <h4>Parameter</h4>
+          <ul class="user-endpoint-parameter-list" id="ujiParamList"></ul>
+
+          <div class="user-endpoint-response-note">
+            <span class="material-symbols-outlined">info</span>
+            <span>Isi API key dan parameter di sebelah kanan, lalu klik Kirim request.</span>
+          </div>
+        </section>
+
+        <section class="user-endpoint-runner" aria-label="Pengujian endpoint">
+          <div class="user-endpoint-tabs" role="tablist" aria-label="Request dan response">
+            <button type="button" class="is-active" role="tab" aria-selected="true" data-admin-test-tab="request">
+              Request
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-admin-test-tab="response">
+              Response
+            </button>
+          </div>
+
+          <div class="user-endpoint-tab-panel" role="tabpanel" data-admin-test-panel="request">
+            <label class="user-endpoint-field">
+              API key
+              <input id="key" type="text" autocomplete="off" value="<%= typeof apikey !== 'undefined' ? apikey : '' %>" required>
+            </label>
+            <div class="user-endpoint-fields" id="ujiFields"></div>
+            <button type="submit" class="btn-primary user-endpoint-send" id="kirim">
+              Kirim request
+            </button>
+          </div>
+
+          <div class="user-endpoint-tab-panel" role="tabpanel" data-admin-test-panel="response" hidden>
+            <div class="user-endpoint-response-status" id="ujiStatus">
+              Jalankan request untuk melihat hasil.
+            </div>
+            <pre class="user-endpoint-response-text" id="ujiText" hidden></pre>
+            <figure class="user-endpoint-image-preview" id="ujiImagePreview" hidden>
+              <img id="ujiImage" alt="Pratinjau gambar dari response endpoint">
+            </figure>
+            <a class="user-endpoint-file-link" id="ujiFileLink" hidden target="_blank" rel="noopener noreferrer">Buka file response</a>
+          </div>
+        </section>
+      </form>
     </div>
+    <script type="application/json" id="endpointDocsData"><%- JSON.stringify(typeof docs !== 'undefined' ? docs : []) %></script>
     <script>
-      let jalur;
-      document.querySelectorAll('.coba').forEach(a => a.onclick = e => { e.preventDefault(); jalur = a.dataset.path; uji.querySelector('h3').textContent = jalur; hasil.textContent = ''; uji.showModal(); });
-      kirim.onclick = async () => {
-        hasil.textContent = 'Memuat...';
-        const q = new URLSearchParams(par.value); q.set('apikey', key.value);
-        try {
-          const r = await fetch('/api' + jalur + '?' + q);
-          const teks = /json|text/.test(r.headers.get('content-type')) ? (await r.text()).slice(0, 5000) : '(berkas ' + r.headers.get('content-type') + ')';
-          hasil.textContent = r.status + '\n' + teks;
-        } catch (err) { hasil.textContent = err.message; }
-      };
+      (() => {
+        const docsList = JSON.parse(document.getElementById('endpointDocsData').textContent || '[]');
+        const docsMap = new Map(docsList.map(d => [d.path.toLowerCase(), d]));
+        const modal = document.getElementById('uji');
+        const form = document.getElementById('ujiForm');
+        const titleEl = document.getElementById('ujiTitle');
+        const pathEl = document.getElementById('ujiPath');
+        const summaryEl = document.getElementById('ujiSummary');
+        const paramListEl = document.getElementById('ujiParamList');
+        const fieldsEl = document.getElementById('ujiFields');
+        const keyEl = document.getElementById('key');
+        const sendBtn = document.getElementById('kirim');
+        const statusEl = document.getElementById('ujiStatus');
+        const textEl = document.getElementById('ujiText');
+        const imgPreviewEl = document.getElementById('ujiImagePreview');
+        const imgEl = document.getElementById('ujiImage');
+        const fileLinkEl = document.getElementById('ujiFileLink');
+
+        let activePath = '';
+        let prevBlobUrl = null;
+
+        function setTab(name) {
+          modal.querySelectorAll('[data-admin-test-tab]').forEach(tab => {
+            const active = tab.dataset.adminTestTab === name;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', String(active));
+          });
+          modal.querySelectorAll('[data-admin-test-panel]').forEach(panel => {
+            panel.hidden = panel.dataset.adminTestPanel !== name;
+          });
+        }
+
+        function clearResponse() {
+          textEl.hidden = true;
+          textEl.textContent = '';
+          imgPreviewEl.hidden = true;
+          imgEl.removeAttribute('src');
+          fileLinkEl.hidden = true;
+          fileLinkEl.removeAttribute('href');
+          if (prevBlobUrl) {
+            URL.revokeObjectURL(prevBlobUrl);
+            prevBlobUrl = null;
+          }
+        }
+
+        function openModal(rawPath) {
+          activePath = rawPath;
+          const fullPath = '/api' + rawPath;
+          const doc = docsMap.get(fullPath.toLowerCase());
+          const params = (doc && Array.isArray(doc.params)) ? doc.params : [];
+
+          titleEl.textContent = doc ? `${doc.name} (${doc.cat})` : rawPath;
+          pathEl.textContent = fullPath;
+
+          const reqNames = params.filter(p => p.required).map(p => p.name).concat('apikey');
+          summaryEl.textContent = `Endpoint ${doc ? doc.name : rawPath}. Parameter wajib: ${reqNames.join(', ')}.`;
+
+          fieldsEl.replaceChildren();
+          paramListEl.replaceChildren();
+
+          const keyLi = document.createElement('li');
+          const keyCode = document.createElement('code');
+          keyCode.textContent = 'apikey (wajib)';
+          const keyDesc = document.createElement('span');
+          keyDesc.textContent = 'Kredensial akun untuk autentikasi API.';
+          keyLi.append(keyCode, keyDesc);
+          paramListEl.append(keyLi);
+
+          params.forEach(p => {
+            const label = document.createElement('label');
+            label.className = 'user-endpoint-field';
+            label.textContent = p.name + (p.required ? ' *' : ' (opsional)');
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.name = p.name;
+            input.value = p.example || '';
+            input.autocomplete = 'off';
+            if (p.required) input.required = true;
+            label.append(input);
+            fieldsEl.append(label);
+
+            const li = document.createElement('li');
+            const code = document.createElement('code');
+            code.textContent = `${p.name} (${p.required ? 'wajib' : 'opsional'})`;
+            const desc = document.createElement('span');
+            desc.textContent = p.example ? `Contoh: ${p.example}` : 'Parameter query opsional.';
+            li.append(code, desc);
+            paramListEl.append(li);
+          });
+
+          statusEl.textContent = 'Jalankan request untuk melihat hasil.';
+          clearResponse();
+          setTab('request');
+          modal.showModal();
+        }
+
+        document.querySelectorAll('.coba').forEach(a => {
+          a.onclick = e => {
+            e.preventDefault();
+            openModal(a.dataset.path);
+          };
+        });
+
+        modal.querySelectorAll('[data-admin-test-tab]').forEach(tab => {
+          tab.addEventListener('click', () => setTab(tab.dataset.adminTestTab));
+        });
+
+        form.addEventListener('submit', async e => {
+          e.preventDefault();
+          const requestUrl = new URL('/api' + activePath, window.location.origin);
+          requestUrl.searchParams.set('apikey', keyEl.value.trim());
+          fieldsEl.querySelectorAll('input[name]').forEach(input => {
+            const v = input.value.trim();
+            if (v || input.required) requestUrl.searchParams.set(input.name, v);
+          });
+
+          clearResponse();
+          setTab('response');
+          statusEl.textContent = 'Mengirim request...';
+          sendBtn.disabled = true;
+
+          try {
+            const r = await fetch(requestUrl, {
+              headers: { Accept: 'application/json, image/*, text/plain, */*' }
+            });
+            const ct = r.headers.get('content-type') || '';
+            statusEl.textContent = `HTTP ${r.status} · ${ct || 'tipe tidak diketahui'}`;
+
+            if (ct.startsWith('image/')) {
+              const blob = await r.blob();
+              prevBlobUrl = URL.createObjectURL(blob);
+              imgEl.src = prevBlobUrl;
+              imgPreviewEl.hidden = false;
+              return;
+            }
+
+            if (ct.includes('json') || ct.startsWith('text/')) {
+              const body = await r.text();
+              try {
+                textEl.textContent = JSON.stringify(JSON.parse(body), null, 2);
+              } catch {
+                textEl.textContent = body || '(response kosong)';
+              }
+              textEl.hidden = false;
+              return;
+            }
+
+            const blob = await r.blob();
+            prevBlobUrl = URL.createObjectURL(blob);
+            fileLinkEl.href = prevBlobUrl;
+            fileLinkEl.hidden = false;
+          } catch (err) {
+            statusEl.textContent = 'Request gagal';
+            textEl.textContent = err.message;
+            textEl.hidden = false;
+          } finally {
+            sendBtn.disabled = false;
+          }
+        });
+      })();
     </script>
     <script src="/endpoint.js"></script>
 </body>

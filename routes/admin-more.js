@@ -12,7 +12,7 @@ const vipDate = (v) => (v === 'on' ? new Date(Date.now() + 30 * 864e5) : null);
 
 module.exports = (router) => {
     router.post(
-        '/users/add',
+        '/pengguna/tambah',
         wrap(async (req, res) => {
             const { username, email, password, vip } = req.body;
             if (
@@ -34,12 +34,12 @@ module.exports = (router) => {
                 vipPermanent: vip === 'permanent',
                 limit: vip === 'on' || vip === 'permanent' ? global.limitVip : global.limitCount,
             });
-            res.redirect('/admin');
+            res.redirect('/pengguna');
         }),
     );
 
     router.post(
-        '/users/edit',
+        '/pengguna/ubah',
         wrap(async (req, res) => {
             const { id, vip } = req.body,
                 apikey = String(req.body.apikey || '');
@@ -57,7 +57,7 @@ module.exports = (router) => {
             if (lama.apikey !== apikey) await Log.create({ text: lama.username + ' ubah API key' });
             if (vip === 'on' || vip === 'permanent')
                 await Log.create({ text: lama.username + (vip === 'permanent' ? ' jadi VIP tetap' : ' jadi VIP') });
-            res.redirect('/admin');
+            res.redirect('/pengguna');
         }),
     );
 
@@ -70,7 +70,13 @@ module.exports = (router) => {
                     rusak: require('../lib/gate').rusak(path),
                 }),
             );
-            res.render('admin/endpoint', { layout: false, items, csrf: req.session.csrf });
+            res.render('admin/endpoint', {
+                layout: false,
+                items,
+                docs: require('./api').docs,
+                apikey: (req.user && req.user.apikey) || '',
+                csrf: req.session.csrf,
+            });
         }),
     );
 
@@ -128,13 +134,8 @@ module.exports = (router) => {
             );
             const items = current.map((endpoint) => Object.assign({}, endpoint, changes));
             if (json) return res.json({ items, updatedCount: changed.length });
-            res.redirect('/admin/endpoint');
+            res.redirect('/endpoint');
         }),
-    );
-
-    router.get(
-        '/dashboard',
-        wrap((req, res) => require('./beranda').tampil(req, res, true)),
     );
 
     router.get(
@@ -155,13 +156,13 @@ module.exports = (router) => {
                 hasil: {
                     Pengguna: (await User.find({}, 'username email').lean())
                         .filter((u) => ada(u.username) || ada(u.email))
-                        .map((u) => [u.username + ' · ' + u.email, '/admin']),
+                        .map((u) => [u.username + ' · ' + u.email, '/pengguna']),
                     Endpoint: list()
                         .filter(ada)
-                        .map((p) => [p, '/admin/endpoint']),
+                        .map((p) => [p, '/endpoint']),
                     Backup: (fs.existsSync('backups') ? fs.readdirSync('backups') : [])
                         .filter(ada)
-                        .map((n) => [n, '/admin/backup']),
+                        .map((n) => [n, '/backup']),
                 },
             });
         }),

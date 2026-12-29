@@ -75,7 +75,7 @@ async function kirimPerubahan(action, rows) {
     editEndpointFeedback.hidden = true;
     sinkronTombolStatus();
     try {
-        const response = await fetch('/admin/endpoint', {
+        const response = await fetch('/endpoint', {
             method: 'POST',
             headers: {
                 Accept: 'application/json',
@@ -86,7 +86,7 @@ async function kirimPerubahan(action, rows) {
         const contentType = response.headers.get('content-type') || '';
         if (!contentType.includes('application/json')) {
             const message = (await response.text()).trim();
-            if (response.redirected && new URL(response.url).pathname === '/admin/endpoint') {
+            if (response.redirected && new URL(response.url).pathname === '/endpoint') {
                 throw new Error('Server masih menjalankan kode lama. Restart aplikasi Node, lalu coba lagi.');
             }
             if (message && message.length < 200 && !/<\/?[a-z][\s\S]*>/i.test(message)) {

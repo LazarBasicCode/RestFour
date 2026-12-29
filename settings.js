@@ -8,7 +8,7 @@ global.your_email = "anjai@gmail.com" //email
 global.email_password = "123" //application password email
 global.limitCount = 10000 // limit harian user biasa
 global.limitVip = 50000 // limit harian VIP (belum dipakai)
-global.ownerEmail = "anjai@gmail.com" // email akun Owner (bisa buka /admin)
+global.ownerEmail = "anjai@gmail.com" // email akun Owner (bisa buka menu Owner di /beranda)
 global.YUOR_PORT = 8000
 global.loghandler = {
 	noapikey:{

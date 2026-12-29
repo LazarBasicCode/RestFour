@@ -1,1651 +1,333 @@
-// Gada reupload" 😏
-// Klo mau colong fitur, jgn asal colong bodoh ntr api lu eror
-
-// Thanks to ( jgn di hapus jamet)
-/*
-- Loli Killers
-- Rynz
-- Eka Danuarta
-- ZeeoneOfc 
-- danzzcoding [database api] 
-- Creative Time [ For Template ]
-- Dan kalian semua yang memakai script api ini
-*/
+// REST API: endpoint diambil dari fitur Elysia Assistant (bot WhatsApp).
+// Tiap endpoint didaftarkan lewat api(...) sehingga dokumentasinya (halaman kategori user)
+// dan daftar endpoint di menu Endpoint admin otomatis ikut.
 __path = process.cwd();
 
 require('../settings.js');
-var express = require('express');
-var axios = require('axios');
-var fetch = require('node-fetch');
-var request = require('request');
-var fs = require('fs');
-var router = express.Router();
-const asyncGet = (path, handler) =>
-    router.get(path, (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next));
-const sendUpstreamImage = (res, error, response, body, endpoint) => {
-    const contentType = response && response.headers && response.headers['content-type'];
-    const imageType = typeof contentType === 'string' ? contentType.split(';', 1)[0].trim().toLowerCase() : '';
-    const failed = error || !response || response.statusCode < 200 || response.statusCode >= 300 ||
-        !imageType.startsWith('image/') || !body || !body.length;
+const express = require('express');
+const axios = require('axios');
+const router = express.Router();
+const { limitAdd, isLimit, cekKey, checkLimit } = require('../MongoDB/function');
 
-    if (failed) {
-        const reason = error ? error.message : `HTTP ${response ? response.statusCode : 'no response'} (${imageType || 'unknown content type'})`;
-        console.error(`[${endpoint}] Upstream image request failed: ${reason}`);
-        return res.status(502).json({
-            status: 502,
-            message: 'Penyedia gambar sedang tidak tersedia atau mengembalikan respons tidak valid.'
-        });
-    }
+const creator = global.creator;
+const UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36';
+const http = axios.create({ timeout: 20000, headers: { 'User-Agent': UA } });
 
-    return res.type(imageType).send(body);
-};
-const sendUpstreamImageFromList = async (res, url, endpoint) => {
+class Bad extends Error {} // kesalahan input pengguna -> HTTP 400
+
+// ---------- kategori & dokumentasi ----------
+const CATEGORIES = [
+    { slug: 'downloader', title: 'Downloader', menu: 'Downloader API', icon: 'download', old: 'icon-cloud-download-93' },
+    { slug: 'ai', title: 'AI', menu: 'AI API', icon: 'smart_toy', old: 'icon-bulb-63' },
+    { slug: 'tools', title: 'Tools', menu: 'Tools API', icon: 'build', old: 'icon-settings-gear-63' },
+    { slug: 'search', title: 'Search', menu: 'Search API', icon: 'search', old: 'icon-refresh-01' },
+];
+const docs = [];
+global.apiCategories = CATEGORIES;
+
+/**
+ * Daftarkan satu endpoint GET.
+ * params: [nama, contoh, wajib=true]. Limit hanya dipotong kalau request berhasil.
+ * handler boleh mengembalikan data (dibungkus JSON) atau { image: Buffer, type }.
+ */
+function api(cat, name, path, params, handler) {
+    docs.push({
+        cat,
+        name,
+        path: '/api' + path,
+        params: params.map(([n, example, required = true]) => ({ name: n, example, required })),
+    });
+    router.get(path, async (req, res, next) => {
+        try {
+            const apikey = req.query.apikey;
+            if (!apikey) return res.json(loghandler.noapikey);
+            if (!(await cekKey(apikey)))
+                return res.status(403).send({
+                    status: 403,
+                    message: `apikey ${apikey} not found, please register first! ${req.protocol}://${req.get('host')}/users/signup`,
+                    result: 'error',
+                });
+            for (const [n, , required = true] of params) {
+                if (required && !String(req.query[n] || '').trim())
+                    return res.status(400).json({ status: false, creator, message: `masukan parameter ${n}` });
+            }
+            if (await isLimit(apikey))
+                return res.status(403).send({
+                    status: 403,
+                    message: 'your limit has been exhausted, reset every 12 PM',
+                });
+
+            let out;
+            try {
+                out = await handler(req);
+            } catch (e) {
+                if (e instanceof Bad) return res.status(400).json({ status: false, creator, message: e.message });
+                console.error(`[${req.path}] ${e.message}`);
+                return res.status(502).json({
+                    status: false,
+                    creator,
+                    message: 'Penyedia data sedang tidak tersedia atau mengembalikan respons tidak valid.',
+                });
+            }
+            if (out && out.image) res.type(out.type || 'image/png').send(out.image);
+            else res.json({ status: true, creator, result: out });
+            limitAdd(apikey);
+        } catch (e) {
+            next(e);
+        }
+    });
+}
+
+router.get('/cekapikey', async (req, res, next) => {
     try {
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const images = await response.json();
-        if (!Array.isArray(images) || images.length === 0) {
-            throw new Error('Image list is empty or invalid');
-        }
-
-        const image = images[Math.floor(Math.random() * images.length)];
-        if (!image || typeof image.url !== 'string' || !image.url.trim()) {
-            throw new Error('Image list entry is invalid');
-        }
-
-        request({
-            url: image.url,
-            method: 'GET',
-            encoding: null
-        }, (error, imageResponse, body) => {
-            sendUpstreamImage(res, error, imageResponse, body, endpoint);
-        });
-    } catch (error) {
-        console.error(`[${endpoint}] Upstream image list request failed: ${error.message}`);
-        if (!res.headersSent) {
-            res.status(502).json({
-                status: 502,
-                message: 'Penyedia gambar sedang tidak tersedia atau mengembalikan data tidak valid.'
+        const apikey = req.query.apikey;
+        if (!apikey) return res.json(loghandler.noapikey);
+        if (!(await cekKey(apikey)))
+            return res.status(403).send({
+                status: 403,
+                message: `apikey ${apikey} not found, please register first! ${req.protocol}://${req.get('host')}/users/signup`,
+                result: 'error',
             });
-        }
+        res.send({ status: 200, apikey, limit: await checkLimit(apikey) });
+    } catch (e) {
+        next(e);
     }
+});
+
+const q = (req, n, def = '') => String(req.query[n] === undefined ? def : req.query[n]).trim();
+const scraper = (n) => require('../lib/scraper/' + n);
+
+// =====================================================================
+// DOWNLOADER  (scraper dari bot: lib/scraper/*)
+// =====================================================================
+const unduh = (platform) => async (req) => {
+    const { aiodl, detectPlatform } = scraper('aio');
+    const url = q(req, 'url');
+    if (platform && detectPlatform(url) !== platform) throw new Bad(`URL bukan link ${platform}`);
+    return aiodl(url);
 };
-var creator = global.creator
-const {
-    limitAdd,
-    isLimit,
-    cekKey,
-    checkLimit
-} = require('../MongoDB/function');
+api('downloader', 'All In One', '/download/aio', [['url', 'https://www.tiktok.com/@tiktok/video/7106594312292453675']], unduh());
+api('downloader', 'TikTok', '/download/tiktok', [['url', 'https://www.tiktok.com/@tiktok/video/7106594312292453675']], unduh('tiktok'));
+api('downloader', 'Instagram', '/download/instagram', [['url', 'https://www.instagram.com/reel/Cf1HZNvvGuM/']], unduh('instagram'));
+api('downloader', 'Facebook', '/download/facebook', [['url', 'https://www.facebook.com/facebook/videos/10153231379946729/']], unduh('facebook'));
+api('downloader', 'Pinterest', '/download/pinterest', [['url', 'https://id.pinterest.com/pin/87186942777228203/']], unduh('pinterest'));
+api('downloader', 'CapCut', '/download/capcut', [['url', 'https://www.capcut.com/t/Zs8Hbq5xk/']], unduh('capcut'));
+api('downloader', 'Twitter / X', '/download/twitter', [['url', 'https://x.com/jack/status/20']], unduh('twitter'));
+const yt = (format) => async (req) => {
+    const r = await scraper('ytdl').ytdl(q(req, 'url'), format);
+    if (!r || !r.status || !r.dl) throw new Bad((r && r.mess) || 'Gagal mengambil data YouTube');
+    return { title: r.title, format, download: r.dl };
+};
+api('downloader', 'YouTube MP3', '/download/ytmp3', [['url', 'https://youtu.be/dQw4w9WgXcQ']], yt('mp3'));
+api('downloader', 'YouTube MP4', '/download/ytmp4', [['url', 'https://youtu.be/dQw4w9WgXcQ']], yt('mp4'));
 
-const scr = require('@bochilteam/scraper')
-const {
-    color,
-    bgcolor
-} = require(__path + '/lib/color.js');
-const {
-    fetchJson
-} = require(__path + '/lib/fetcher.js')
-const options = require(__path + '/lib/options.js');
-const {
-    getBuffer
-} = require(__path + '/lib/functions.js');
-const oxy = require(__path + '/lib/oxy.js');
-
-asyncGet('/cekapikey', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    const limit = await checkLimit(apikey);
-    res.send({
-        status: 200,
-        apikey: apikey,
-        limit: limit
-    });
-})
-// cecan
-asyncGet('/cecan/china', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    var data = ["https://i.postimg.cc/QdncScPQ/1.jpg", "https://i.postimg.cc/zv1CK5Q4/10.jpg", "https://i.postimg.cc/4x3zzW84/11.jpg", "https://i.postimg.cc/pXCfhwJ1/12.jpg", "https://i.postimg.cc/brHQRWcr/13.jpg", "https://i.postimg.cc/zX8wfzKg/14.jpg", "https://i.postimg.cc/QM91zHGR/15.jpg", "https://i.postimg.cc/43DVRsXn/16.jpg", "https://i.postimg.cc/nrkDmmBQ/17.jpg", "https://i.postimg.cc/CLhDgvpC/18.jpg", "https://i.postimg.cc/fT8dTxMG/19.jpg", "https://i.postimg.cc/RFwfMy0d/2.jpg", "https://i.postimg.cc/nrZmM2jJ/20.jpg", "https://i.postimg.cc/dVDy7L1L/21.jpg", "https://i.postimg.cc/kMF8z0zX/22.jpg", "https://i.postimg.cc/VkTbXmr4/23.jpg", "https://i.postimg.cc/3wv0BV2h/24.jpg", "https://i.postimg.cc/V6PrHgFC/25.jpg", "https://i.postimg.cc/MT0MkBsr/26.jpg", "https://i.postimg.cc/RhM3v0yC/27.jpg", "https://i.postimg.cc/D0BS0T3r/28.jpg", "https://i.postimg.cc/VsRrDj0J/29.jpg", "https://i.postimg.cc/TY3ySpnC/3.jpg", "https://i.postimg.cc/NfCywB4Y/30.jpg", "https://i.postimg.cc/3RZRfTRs/31.jpg", "https://i.postimg.cc/HnZLH9b3/4.jpg", "https://i.postimg.cc/rFsmj7LH/5.jpg", "https://i.postimg.cc/4N03Swfx/6.jpg", "https://i.postimg.cc/66YqdtFR/7.jpg", "https://i.postimg.cc/rwtpXWsC/8.jpg", "https://i.postimg.cc/wB8j6vsK/9.jpg"]
-    var result = data[Math.floor(Math.random() * data.length)];
-    var requestSettings = {
-        url: result,
-        method: 'GET',
-        encoding: null
-    };
-    request(requestSettings, function (error, response, body) {
-        sendUpstreamImage(res, error, response, body, req.path);
-    });
-    limitAdd(apikey);
-})
-asyncGet('/cecan/vietnam', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    var data = ["https://i.postimg.cc/QdncScPQ/1.jpg", "https://i.postimg.cc/zv1CK5Q4/10.jpg", "https://i.postimg.cc/4x3zzW84/11.jpg", "https://i.postimg.cc/pXCfhwJ1/12.jpg", "https://i.postimg.cc/brHQRWcr/13.jpg", "https://i.postimg.cc/zX8wfzKg/14.jpg", "https://i.postimg.cc/QM91zHGR/15.jpg", "https://i.postimg.cc/43DVRsXn/16.jpg", "https://i.postimg.cc/nrkDmmBQ/17.jpg", "https://i.postimg.cc/CLhDgvpC/18.jpg", "https://i.postimg.cc/fT8dTxMG/19.jpg", "https://i.postimg.cc/RFwfMy0d/2.jpg", "https://i.postimg.cc/nrZmM2jJ/20.jpg", "https://i.postimg.cc/dVDy7L1L/21.jpg", "https://i.postimg.cc/kMF8z0zX/22.jpg", "https://i.postimg.cc/VkTbXmr4/23.jpg", "https://i.postimg.cc/3wv0BV2h/24.jpg", "https://i.postimg.cc/V6PrHgFC/25.jpg", "https://i.postimg.cc/MT0MkBsr/26.jpg", "https://i.postimg.cc/RhM3v0yC/27.jpg", "https://i.postimg.cc/D0BS0T3r/28.jpg", "https://i.postimg.cc/VsRrDj0J/29.jpg", "https://i.postimg.cc/TY3ySpnC/3.jpg", "https://i.postimg.cc/NfCywB4Y/30.jpg", "https://i.postimg.cc/3RZRfTRs/31.jpg", "https://i.postimg.cc/HnZLH9b3/4.jpg", "https://i.postimg.cc/rFsmj7LH/5.jpg", "https://i.postimg.cc/4N03Swfx/6.jpg", "https://i.postimg.cc/66YqdtFR/7.jpg", "https://i.postimg.cc/rwtpXWsC/8.jpg", "https://i.postimg.cc/wB8j6vsK/9.jpg"]
-    var result = data[Math.floor(Math.random() * data.length)];
-    var requestSettings = {
-        url: result,
-        method: 'GET',
-        encoding: null
-    };
-    request(requestSettings, function (error, response, body) {
-        sendUpstreamImage(res, error, response, body, req.path);
-    });
-    limitAdd(apikey);
-})
-asyncGet('/cecan/thailand', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    var data = ["https://i.postimg.cc/PJtYFxrk/1.jpg", "https://i.postimg.cc/445zHzB4/10.jpg", "https://i.postimg.cc/RFTnfB1p/11.jpg", "https://i.postimg.cc/RZ3fY29q/12.jpg", "https://i.postimg.cc/jd3PZtpG/13.jpg", "https://i.postimg.cc/65qG7F8z/14.jpg", "https://i.postimg.cc/T3WL0mqD/15.jpg", "https://i.postimg.cc/6q54fmYW/16.jpg", "https://i.postimg.cc/rmgKs9cv/17.jpg", "https://i.postimg.cc/j2Ld50M7/18.jpg", "https://i.postimg.cc/YC12jxzb/19.jpg", "https://i.postimg.cc/MHMqw0G0/2.jpg", "https://i.postimg.cc/63Hpt5fK/20.jpg", "https://i.postimg.cc/zBLGDYtR/21.jpg", "https://i.postimg.cc/jdnSYTwV/3.jpg", "https://i.postimg.cc/HWykfH8q/4.jpg", "https://i.postimg.cc/fycZkzxk/5.jpg", "https://i.postimg.cc/MK0KpDDt/6.jpg", "https://i.postimg.cc/5NJbTzVz/7.jpg", "https://i.postimg.cc/QtWjGkCQ/8.jpg", "https://i.postimg.cc/C5TSFBnW/9.jpg"]
-    var result = data[Math.floor(Math.random() * data.length)];
-    var requestSettings = {
-        url: result,
-        method: 'GET',
-        encoding: null
-    };
-    request(requestSettings, function (error, response, body) {
-        sendUpstreamImage(res, error, response, body, req.path);
-    });
-    limitAdd(apikey);
-})
-asyncGet('/cecan/indonesia', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    var data = ["https://i.postimg.cc/sgYy39Yy/1.jpg", "https://i.postimg.cc/k5wmbJYp/10.jpg", "https://i.postimg.cc/XJJ0KRT7/11.jpg", "https://i.postimg.cc/PfCCT9Pj/12.jpg", "https://i.postimg.cc/GpbRt8KD/13.jpg", "https://i.postimg.cc/gkRr6hVt/14.jpg", "https://i.postimg.cc/rsRX3SVB/15.jpg", "https://i.postimg.cc/52S0sMkw/16.jpg", "https://i.postimg.cc/tTY4RnR5/17.jpg", "https://i.postimg.cc/4d7XRCw2/18.jpg", "https://i.postimg.cc/k55nwRSm/19.jpg", "https://i.postimg.cc/QCcsVp2p/2.jpg", "https://i.postimg.cc/zGz5XH0g/20.jpg", "https://i.postimg.cc/y8LKJ6br/21.jpg", "https://i.postimg.cc/WbjcXJRH/22.jpg", "https://i.postimg.cc/m2wfq2B2/23.jpg", "https://i.postimg.cc/MGghRnbt/24.jpg", "https://i.postimg.cc/1t6bKyvS/25.jpg", "https://i.postimg.cc/fyNp21P9/26.jpg", "https://i.postimg.cc/J05g9Pwd/27.jpg", "https://i.postimg.cc/m2TKQfCx/28.jpg", "https://i.postimg.cc/MKtN5Pmn/29.jpg", "https://i.postimg.cc/PxGRJBTR/3.jpg", "https://i.postimg.cc/cHQ5nXJ4/30.jpg", "https://i.postimg.cc/bY9BYCMm/31.jpg", "https://i.postimg.cc/QdH4bXMz/32.jpg", "https://i.postimg.cc/Rhgd78x9/33.jpg", "https://i.postimg.cc/sD2wjV52/34.jpg", "https://i.postimg.cc/pXV1mQMR/35.jpg", "https://i.postimg.cc/sfmTCBQ8/36.jpg", "https://i.postimg.cc/ZRcxmgR3/37.jpg", "https://i.postimg.cc/mkgNgwzn/38.jpg", "https://i.postimg.cc/pXyJNsth/4.jpg", "https://i.postimg.cc/13q0X4Xy/5.jpg", "https://i.postimg.cc/DZBLHXjP/7.jpg", "https://i.postimg.cc/RhYfVzz3/8.jpg", "https://i.postimg.cc/TYZmzG9F/9.jpg"]
-    var result = data[Math.floor(Math.random() * data.length)];
-    var requestSettings = {
-        url: result,
-        method: 'GET',
-        encoding: null
-    };
-    request(requestSettings, function (error, response, body) {
-        sendUpstreamImage(res, error, response, body, req.path);
-    });
-    limitAdd(apikey);
-})
-asyncGet('/cecan/korea', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    var data = ["https://i.postimg.cc/K87Z4CkB/p-19620motq1.jpg", "https://i.postimg.cc/wvgR7hjT/p-19623vybj1.jpg", "https://i.postimg.cc/QtJ5bfyT/p-19623z95r1.jpg", "https://i.postimg.cc/XJbddRQW/p-19624y1on1.jpg", "https://i.postimg.cc/dVG0rLX7/p-19625anrs1.jpg", "https://i.postimg.cc/9fWc91ZS/p-19625lzea1.jpg", "https://i.postimg.cc/SKWzSZqv/p-19626rftx1.jpg", "https://i.postimg.cc/hPjxLbbX/p-196298pkr1.jpg", "https://i.postimg.cc/hvGJ0cmk/p-1962alh5c1.jpg", "https://i.postimg.cc/ZqcKsXJ4/p-1962asjl31.jpg", "https://i.postimg.cc/pX6jqhqq/p-1962enqpe1.jpg", "https://i.postimg.cc/T1SPqmfb/p-1962gl6nf1.jpg", "https://i.postimg.cc/mZVC16Mx/p-1962koqm41.jpg", "https://i.postimg.cc/d3zqTYjm/p-1962pvq221.jpg", "https://i.postimg.cc/3xQ883R3/p-1962spcdo1.jpg", "https://i.postimg.cc/BbZFw2rw/p-1962u3qhb1.jpg", "https://i.postimg.cc/nVwMJ8BL/p-1962umwai1.jpg", "https://i.postimg.cc/76hDs6Bn/p-1962y8lij1.jpg", "https://i.postimg.cc/ydp6s9JG/p-1962yt9ph1.jpg"]
-    var result = data[Math.floor(Math.random() * data.length)];
-    var requestSettings = {
-        url: result,
-        method: 'GET',
-        encoding: null
-    };
-    request(requestSettings, function (error, response, body) {
-        sendUpstreamImage(res, error, response, body, req.path);
-    });
-    limitAdd(apikey);
-})
-asyncGet('/cecan/japan', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    var data = ["https://i.postimg.cc/RCcjLvF6/p-196252lk91.jpg", "https://i.postimg.cc/7hMdHncM/p-19625eppj1.jpg", "https://i.postimg.cc/CLpwwvZD/p-19629cg431.jpg", "https://i.postimg.cc/pVwLpWSm/p-19629eev81.jpg", "https://i.postimg.cc/ydxwTRD7/p-1962cau3w1.jpg", "https://i.postimg.cc/D0LFqGN8/p-1962ck87p1.jpg", "https://i.postimg.cc/76zjcknR/p-1962fyik51.jpg", "https://i.postimg.cc/bYtzcXvp/p-1962i85aq1.jpg", "https://i.postimg.cc/nLWtgTbX/p-1962nvj4g1.jpg", "https://i.postimg.cc/rFGMsSWH/p-1962o5sp41.jpg", "https://i.postimg.cc/wTgnWnyW/p-1962p9nlk1.jpg", "https://i.postimg.cc/T1XBv4k3/p-1962q7ura1.jpg", "https://i.postimg.cc/nz6pj20y/p-1962qiubc1.jpg", "https://i.postimg.cc/13CxVMzv/p-1962tt38s1.jpg", "https://i.postimg.cc/ZYBqbBwk/p-1962ufc7p1.jpg", "https://i.postimg.cc/52x1C6S2/p-1962vn5rc1.jpg", "https://i.postimg.cc/GpHWFY8d/p-1962vpyp71.jpg", "https://i.postimg.cc/tTc8vg6W/p-1962w2hyp1.jpg"]
-    var result = data[Math.floor(Math.random() * data.length)];
-    var requestSettings = {
-        url: result,
-        method: 'GET',
-        encoding: null
-    };
-    request(requestSettings, function (error, response, body) {
-        sendUpstreamImage(res, error, response, body, req.path);
-    });
-    limitAdd(apikey);
-})
-asyncGet('/cecan/malaysia', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    var data = ["https://i.postimg.cc/L8BFTfV1/p-1962mt0wq1.jpg", "https://i.postimg.cc/SKgF0h3Q/p-1962p3bmk1.jpg", "https://i.postimg.cc/25tYbYwc/p-1962pac7k1.jpg", "https://i.postimg.cc/fRXRhJfz/p-1962qpsvb1.jpg", "https://i.postimg.cc/Yq7Hmb6H/p-1962rcc7k1.jpg", "https://i.postimg.cc/G3QDZSh7/p-1962v04461.jpg", "https://i.postimg.cc/6QttJzQc/p-1962va89q1.jpg", "https://i.postimg.cc/t4HHWDFb/p-1962y8nl71.jpg", "https://i.postimg.cc/02VB2fZZ/p-1962y8oif1.jpg", "https://i.postimg.cc/CMqh8R9j/p-1962yyuuh1.jpg", "https://i.postimg.cc/Hn7f77xj/p-19622gld51.jpg", "https://i.postimg.cc/Hnpyrb39/p-196240q3o1.jpg", "https://i.postimg.cc/wMGj9Nrv/p-19624pvv61.jpg", "https://i.postimg.cc/hPXGpCJ7/p-19625n89w1.jpg", "https://i.postimg.cc/TwQPHFqn/p-19627bm3c1.jpg", "https://i.postimg.cc/zG08NKR1/p-1962c7n2o1.jpg", "https://i.postimg.cc/j2XkfQTx/p-1962caiz61.jpg", "https://i.postimg.cc/59TJNf06/p-1962csdwa1.jpg", "https://i.postimg.cc/6pwptBjC/p-1962d0xml1.jpg", "https://i.postimg.cc/PqyhtZpj/p-1962d4cuh1.jpg", "https://i.postimg.cc/DZYTGTPp/p-1962grit21.jpg", "https://i.postimg.cc/T1LXq4kd/p-1962zgkj21.jpg"]
-    var result = data[Math.floor(Math.random() * data.length)];
-    var requestSettings = {
-        url: result,
-        method: 'GET',
-        encoding: null
-    };
-    request(requestSettings, function (error, response, body) {
-        sendUpstreamImage(res, error, response, body, req.path);
-    });
-    limitAdd(apikey);
-})
-
-//downloader
-asyncGet('/download/facebook', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.url
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter url"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    const result = await scr.savefrom(url)
-    res.json({
-            result
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/download/instagram', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.url
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter username"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-
-    let iglu = await scr.instagramdl(url).catch(async _ => await scr.instagramdlv2(url)).catch(async _ => await scr.instagramdlv3(url)).catch(async _ => await scr.instagramdlv4(url))
-    var result = iglu;
-    res.json({
-            result
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/download/pinterest', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.q
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter q"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    scr.pinterest(url)
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/download/tiktok', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.url
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter url"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    let ttlu = await scr.tiktokdl(url).catch(async _ => await scr.tiktokdlv2(url))
-    var result = ttlu;
-    res.json({
-            result
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/download/ytmp3', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.url
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter url"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    const {
-        id,
-        thumbnail,
-        audio: _audio,
-        title
-    } = await scr.youtubedlv2(url)
-    try {
-        for (let i in _audio) {
-            audio = _audio[i]
-            let kin = await audio.download()
-            res.json({
-                id: id,
-                thumbnail: thumbnail,
-                title: title,
-                size: audio.fileSize,
-                download: kin
-            })
+// =====================================================================
+// AI
+// =====================================================================
+api('ai', 'Gemini', '/ai/gemini', [['text', 'jelaskan cara kerja blockchain'], ['sessionId', '', false]], async (req) => {
+    const r = await scraper('gemini')({ message: q(req, 'text'), sessionId: q(req, 'sessionId') || null });
+    return { text: r.text, sessionId: r.sessionId }; // kirim sessionId lagi untuk melanjutkan percakapan
+});
+const ambilJawaban = (d) => {
+    if (typeof d === 'string') return d;
+    if (!d || typeof d !== 'object') return '';
+    for (const k of ['result', 'answer', 'response', 'data', 'message', 'text', 'content']) {
+        const v = d[k];
+        if (typeof v === 'string' && v.trim()) return v;
+        if (v && typeof v === 'object') {
+            const n = ambilJawaban(v);
+            if (n) return n;
         }
-    } catch {
-        console.log(e);
-        res.json(loghandler.error)
     }
-    limitAdd(apikey);
-})
-
-asyncGet('/download/ytmp4', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.url
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter url"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    const {
-        id,
-        thumbnail,
-        video: _video,
-        title
-    } = await scr.youtubedlv2(url)
+    return '';
+};
+api('ai', 'Claude', '/ai/claude', [['text', 'jelaskan cara kerja blockchain']], async (req) => {
+    const prompt = q(req, 'text');
     try {
-        for (let i in _video) {
-            video = _video[i]
-            let kin = await video.download()
-            res.json({
-                id: id,
-                thumbnail: thumbnail,
-                title: title,
-                size: video.fileSize,
-                download: kin
-            })
+        const { data } = await http.post('https://text.pollinations.ai/', {
+            messages: [{ role: 'user', content: prompt }],
+            model: 'openai',
+        });
+        const answer = ambilJawaban(data);
+        if (answer) return { answer };
+    } catch (_) {}
+    const r = await scraper('gemini')({
+        message: prompt,
+        instruction: 'Jawab dengan ringkas, akurat, dan terstruktur.',
+    });
+    if (!r || !r.text) throw new Error('jawaban kosong');
+    return { answer: r.text };
+});
+
+// =====================================================================
+// TOOLS
+// =====================================================================
+api('tools', 'Kurs Mata Uang', '/tools/kurs', [['from', 'USD', false], ['to', 'IDR', false], ['amount', '1', false]], async (req) => {
+    const from = q(req, 'from', 'USD').toUpperCase(),
+        to = q(req, 'to', 'IDR').toUpperCase(),
+        amount = Number(q(req, 'amount', '1'));
+    if (!/^[A-Z]{3}$/.test(from) || !/^[A-Z]{3}$/.test(to)) throw new Bad('kode mata uang harus 3 huruf, contoh USD');
+    if (!Number.isFinite(amount) || amount < 0) throw new Bad('amount harus angka');
+    const { data } = await http.get(`https://open.er-api.com/v6/latest/${from}`);
+    const rate = data && data.rates && data.rates[to];
+    if (!rate) throw new Bad(`mata uang ${to} tidak ditemukan`);
+    return { from, to, amount, rate, result: amount * rate, updated: data.time_last_update_utc };
+});
+api('tools', 'Translate', '/tools/translate', [['text', 'selamat pagi semuanya'], ['to', 'en', false], ['from', 'auto', false]], async (req) => {
+    const to = q(req, 'to', 'id'),
+        from = q(req, 'from', 'auto'),
+        text = q(req, 'text');
+    try {
+        const { data } = await http.get('https://clients5.google.com/translate_a/t', {
+            params: { client: 'dict-chrome-ex', sl: from, tl: to, q: text },
+        });
+        if (Array.isArray(data) && Array.isArray(data[0]) && typeof data[0][0] === 'string') {
+            return { from: data[0][1] || from, to, text: data.map((x) => x[0]).join('') };
         }
-    } catch {
-        console.log(e);
-        res.json(loghandler.error)
-    }
-    limitAdd(apikey);
-})
-// news
-asyncGet('/news/cnn', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.type
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter type"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
+        if (Array.isArray(data) && typeof data[0] === 'string') {
+            return { from, to, text: data.join('') };
+        }
+    } catch (_) {}
+    const src = from === 'auto' ? (to === 'en' ? 'id' : 'en') : from;
+    const { data: mm } = await http.get('https://api.mymemory.translated.net/get', {
+        params: { q: text, langpair: `${src}|${to}` },
     });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
+    const translated = mm && mm.responseData && mm.responseData.translatedText;
+    if (!translated) throw new Error('respons tidak valid');
+    return { from: src, to, text: translated };
+});
+api('tools', 'QR Code', '/tools/qrcode', [['text', 'https://example.com']], async (req) => {
+    const { data } = await http.get('https://quickchart.io/qr', {
+        params: { text: q(req, 'text'), size: 500, margin: 2 },
+        responseType: 'arraybuffer',
     });
-    fetch(encodeURI(`https://news-api-zhirrr.vercel.app/v1/cnn-news`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/news/cnbc', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.type
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter type"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
+    return { image: Buffer.from(data), type: 'image/png' };
+});
+api('tools', 'Lacak IP', '/tools/trackip', [['ip', '8.8.8.8']], async (req) => {
+    const ip = q(req, 'ip');
+    if (!/^[0-9a-fA-F:.]{3,45}$/.test(ip)) throw new Bad('format IP tidak valid');
+    const { data: d } = await http.get(`https://ipwho.is/${ip}`);
+    if (!d || d.success === false) throw new Bad((d && d.message) || 'IP tidak ditemukan');
+    return {
+        ip: d.ip, type: d.type, country: d.country, region: d.region, city: d.city,
+        latitude: d.latitude, longitude: d.longitude, timezone: d.timezone && d.timezone.id,
+        isp: d.connection && d.connection.isp, org: d.connection && d.connection.org,
+    };
+});
+api('tools', 'Hari Libur', '/tools/harilibur', [['year', String(new Date().getFullYear()), false]], async (req) => {
+    const year = Number(q(req, 'year', new Date().getFullYear()));
+    if (!Number.isInteger(year) || year < 1970 || year > 2100) throw new Bad('year tidak valid');
+    const { data } = await http.get(`https://date.nager.at/api/v3/PublicHolidays/${year}/ID`);
+    return data.map((h) => ({ date: h.date, name: h.localName, english: h.name }));
+});
+api('tools', 'Harga Kripto', '/tools/kripto', [['coin', 'bitcoin'], ['currency', 'idr', false]], async (req) => {
+    const coin = q(req, 'coin').toLowerCase(),
+        cur = q(req, 'currency', 'idr').toLowerCase();
+    if (!/^[a-z0-9-]{1,60}$/.test(coin) || !/^[a-z]{2,5}$/.test(cur)) throw new Bad('parameter tidak valid');
+    const { data } = await http.get('https://api.coingecko.com/api/v3/simple/price', {
+        params: { ids: coin, vs_currencies: cur, include_24hr_change: true },
     });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
+    if (!data[coin]) throw new Bad(`koin ${coin} tidak ditemukan (pakai id CoinGecko, contoh: bitcoin)`);
+    return { coin, currency: cur, price: data[coin][cur], change24h: data[coin][cur + '_24h_change'] };
+});
+const KODE_CUACA = {
+    0: 'Cerah', 1: 'Cerah berawan', 2: 'Berawan sebagian', 3: 'Berawan', 45: 'Berkabut', 48: 'Kabut beku',
+    51: 'Gerimis ringan', 53: 'Gerimis', 55: 'Gerimis lebat', 61: 'Hujan ringan', 63: 'Hujan', 65: 'Hujan lebat',
+    71: 'Salju ringan', 73: 'Salju', 75: 'Salju lebat', 80: 'Hujan lokal ringan', 81: 'Hujan lokal', 82: 'Hujan lokal lebat',
+    95: 'Badai petir', 96: 'Badai petir dengan es', 99: 'Badai petir lebat',
+};
+api('tools', 'Cuaca', '/tools/cuaca', [['kota', 'Surabaya']], async (req) => {
+    const geo = await http.get('https://geocoding-api.open-meteo.com/v1/search', {
+        params: { name: q(req, 'kota'), count: 1, language: 'id' },
     });
-    fetch(encodeURI(`https://news-api-zhirrr.vercel.app/v1/cnbc-news`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/news/republika', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.type
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter type"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
+    const place = geo.data && geo.data.results && geo.data.results[0];
+    if (!place) throw new Bad('kota tidak ditemukan');
+    const { data } = await http.get('https://api.open-meteo.com/v1/forecast', {
+        params: {
+            latitude: place.latitude, longitude: place.longitude, timezone: 'auto',
+            current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m',
+        },
     });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://news-api-zhirrr.vercel.app/v1/republika-news`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/news/tempo', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.type
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter type"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://news-api-zhirrr.vercel.app/v1/tempo-news/${url}`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                author: creator,
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/news/antara', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.type
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter type"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://news-api-zhirrr.vercel.app/v1/antara-news/${url}`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                author: creator,
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/news/kumparan', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var url = req.query.type
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!url) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter type"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://news-api-zhirrr.vercel.app/v1/kumparan-news`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                author: creator,
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
+    const c = data.current;
+    return {
+        kota: place.name, wilayah: place.admin1, negara: place.country, waktu: c.time,
+        cuaca: KODE_CUACA[c.weather_code] || 'Tidak diketahui', suhu: c.temperature_2m, terasa: c.apparent_temperature,
+        kelembapan: c.relative_humidity_2m, hujan_mm: c.precipitation, angin_kmh: c.wind_speed_10m,
+    };
+});
 
-//photooxy
-asyncGet('/photooxy/flaming', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.text
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter text"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
+// =====================================================================
+// SEARCH
+// =====================================================================
+api('search', 'Wikipedia', '/search/wiki', [['query', 'Indonesia'], ['lang', 'id', false]], async (req) => {
+    const lang = q(req, 'lang', 'id').toLowerCase();
+    if (!/^[a-z]{2,3}$/.test(lang)) throw new Bad('lang tidak valid, contoh: id atau en');
+    const wikiHeaders = { 'User-Agent': 'MyRestAPI/1.0 (https://github.com/zeeoneofficial/my-rest-api)' };
+    const s = await http.get(`https://${lang}.wikipedia.org/w/rest.php/v1/search/title`, {
+        params: { q: q(req, 'query'), limit: 1 },
+        headers: wikiHeaders,
     });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
+    const page = s.data && s.data.pages && s.data.pages[0];
+    if (!page || !page.key) throw new Bad('artikel tidak ditemukan');
+    const { data: d } = await http.get(
+        `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(page.key)}`,
+        { headers: wikiHeaders },
+    );
+    return {
+        title: d.title, description: d.description, extract: d.extract,
+        url: d.content_urls && d.content_urls.desktop && d.content_urls.desktop.page,
+        thumbnail: d.thumbnail && d.thumbnail.source,
+    };
+});
+api('search', 'Al-Quran', '/search/quran', [['surah', '36'], ['ayat', '1-5', false]], async (req) => {
+    const surah = Number(q(req, 'surah'));
+    if (!Number.isInteger(surah) || surah < 1 || surah > 114) throw new Bad('surah harus angka 1-114');
+    const m = q(req, 'ayat').match(/^(\d{1,3})(?:\s*-\s*(\d{1,3}))?$/);
+    if (q(req, 'ayat') && !m) throw new Bad('format ayat: 5 atau 1-5');
+    const { data } = await http.get(`https://api.alquran.cloud/v1/surah/${surah}/editions/quran-uthmani,id.indonesian`);
+    const [ar, id] = data.data;
+    const a = m ? Number(m[1]) : 1,
+        b = m ? Number(m[2] || m[1]) : ar.ayahs.length;
+    if (a < 1 || b < a || b > ar.ayahs.length) throw new Bad(`surah ini hanya punya ${ar.ayahs.length} ayat`);
+    return {
+        surah: { nomor: ar.number, nama: ar.englishName, arab: ar.name, arti: ar.englishNameTranslation, jumlah_ayat: ar.numberOfAyahs, tempat: ar.revelationType },
+        ayat: ar.ayahs
+            .filter((x) => x.numberInSurah >= a && x.numberInSurah <= b)
+            .map((x, i) => ({ nomor: x.numberInSurah, arab: x.text, terjemahan: id.ayahs[x.numberInSurah - 1].text })),
+    };
+});
+api('search', 'Info Gempa BMKG', '/search/gempa', [['tipe', 'terbaru', false]], async (req) => {
+    const tipe = q(req, 'tipe', 'terbaru').toLowerCase();
+    const file = { terbaru: 'autogempa', dirasakan: 'gempadirasakan', m5: 'gempaterkini' }[tipe];
+    if (!file) throw new Bad('tipe: terbaru, dirasakan, atau m5');
+    const { data } = await http.get(`https://data.bmkg.go.id/DataMKG/TEWS/${file}.json`);
+    const rapih = (g) => ({
+        tanggal: g.Tanggal, jam: g.Jam, magnitudo: g.Magnitude, kedalaman: g.Kedalaman,
+        wilayah: g.Wilayah, koordinat: g.Coordinates, potensi: g.Potensi || g.Dirasakan || null,
+        shakemap: g.Shakemap ? 'https://static.bmkg.go.id/' + g.Shakemap : null,
     });
-    oxy("https://photooxy.com/logo-and-text-effects/realistic-flaming-text-effect-online-197.html", [text])
-        .then((data) => {
-            res.set({
-                'Content-Type': 'image/png'
-            })
-            res.send(data)
-        })
-        .catch((err) => {
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/photooxy/shadow-sky', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.text
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter text"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    oxy("https://photooxy.com/logo-and-text-effects/shadow-text-effect-in-the-sky-394.html", [text])
-        .then((data) => {
-            res.set({
-                'Content-Type': 'image/png'
-            })
-            res.send(data)
-        })
-        .catch((err) => {
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/photooxy/metallic', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.text
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter text"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    oxy("https://photooxy.com/other-design/create-metallic-text-glow-online-188.html", [text])
-        .then((data) => {
-            res.set({
-                'Content-Type': 'image/png'
-            })
-            res.send(data)
-        })
-        .catch((err) => {
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/photooxy/naruto', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.text
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter text"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    oxy("https://photooxy.com/manga-and-anime/make-naruto-banner-online-free-378.html", [text])
-        .then((data) => {
-            res.set({
-                'Content-Type': 'image/png'
-            })
-            res.send(data)
-        })
-        .catch((err) => {
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/photooxy/pubg-mobile', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.text
-    var text2 = req.query.text2
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text || !text2) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter text & text2"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    oxy("https://photooxy.com/battlegrounds/make-wallpaper-battlegrounds-logo-text-146.html", [text, text2])
-        .then((data) => {
-            res.set({
-                'Content-Type': 'image/png'
-            })
-            res.send(data)
-        })
-        .catch((err) => {
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
+    const g = data.Infogempa.gempa;
+    return Array.isArray(g) ? g.map(rapih) : rapih(g);
+});
+const FEED = { terkini: 'terkini', politik: 'politik', ekonomi: 'ekonomi', hukum: 'hukum', olahraga: 'olahraga', teknologi: 'tekno', dunia: 'dunia', hiburan: 'hiburan', lifestyle: 'lifestyle', otomotif: 'otomotif', bola: 'bola' };
+const dekode = (s) =>
+    String(s)
+        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'")
+        .replace(/<[^>]+>/g, '').trim();
+api('search', 'Berita Antara', '/search/berita', [['kategori', 'terkini', false]], async (req) => {
+    const k = q(req, 'kategori', 'terkini').toLowerCase();
+    if (!FEED[k]) throw new Bad('kategori: ' + Object.keys(FEED).join(', '));
+    const { data } = await http.get(`https://www.antaranews.com/rss/${FEED[k]}.xml`, { responseType: 'text' });
+    const items = [...String(data).matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 10).map(([, it]) => {
+        const g = (t) => { const r = it.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return r ? dekode(r[1]) : ''; };
+        return { title: g('title'), link: g('link'), date: g('pubDate') };
+    }).filter((x) => x.title && x.link);
+    if (!items.length) throw new Error('feed kosong');
+    return items;
+});
 
-// search api
-asyncGet('/search/google-image', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.query
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter query"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    scr.googleImage(text).then(data => {
-            var data = data;
-            res.json({
-                status: 200,
-                data,
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/search/wallpaper', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.query
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter query"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    scr.wallpaper(text)
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/search/pinterest', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.query
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter query"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    scr.pinterest(text)
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-
-//nsfw
-asyncGet('/nsfw/ass', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    limitAdd(apikey);
-    return sendUpstreamImageFromList(res, 'https://raw.githubusercontent.com/danzzcoding/data-danzzapi.xyz/main/nsfw/ass.json', req.path);
-})
-asyncGet('/nsfw/ahegao', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    limitAdd(apikey);
-    return sendUpstreamImageFromList(res, 'https://raw.githubusercontent.com/danzzcoding/data-danzzapi.xyz/main/nsfw/ahegao.json', req.path);
-})
-asyncGet('/nsfw/bdsm', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    limitAdd(apikey);
-    return sendUpstreamImageFromList(res, 'https://raw.githubusercontent.com/danzzcoding/data-danzzapi.xyz/main/nsfw/bdsm.json', req.path);
-})
-asyncGet('/nsfw/blowjob', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    limitAdd(apikey);
-    return sendUpstreamImageFromList(res, 'https://raw.githubusercontent.com/danzzcoding/data-danzzapi.xyz/main/nsfw/blowjob.json', req.path);
-})
-asyncGet('/nsfw/cuckold', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    limitAdd(apikey);
-    return sendUpstreamImageFromList(res, 'https://raw.githubusercontent.com/danzzcoding/data-danzzapi.xyz/main/nsfw/cuckold.json', req.path);
-})
-
-// islamic
-asyncGet('/islam/tahlil', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/dataTahlil.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/wirid', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/dataWirid.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/ayatkursi', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/dataAyatKursi.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/doaharian', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/dataDoaHarian.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/bacaanshalat', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/dataBacaanShalat.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/niatshalat', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/dataNiatShalat.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/kisahnabi', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/dataKisahNabi.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/asmaulhusna', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/dataAsmaulHusna.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/niatsubuh', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/NiatShubuh.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/niatzuhur', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/NiatDzuhur.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/niatmagrib', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/NiatMaghrib.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/niatisya', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/main/data/NiatIsya.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/islam/niatashar', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://raw.githubusercontent.com/zeeoneofficial/My-SQL-Results/master/data/NiatAshar.json`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-
-//game
-asyncGet('/game/tebakgambar', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.page
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    scr.tebakgambar()
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-
-// other
-asyncGet('/other/github-stalk', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.username
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter username"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://github-api-zhirrr.vercel.app/api/detailuser?q=${text}`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                author: creator,
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/other/hilih', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.kata
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter kata"
-    })
-    fetch(encodeURI(`https://hilih-api-zhirrr.vercel.app/api/hilih?kata=${text}`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/other/kodepos', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.kota
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter kota"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://kodepos-api-zhirrr.vercel.app/?q=${text}`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/other/covid-world', async (req, res, next) => {
-    var apikey = req.query.apikey
-    if (!apikey) return res.json(loghandler.noapikey)
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://covid19-api-zhirrr.vercel.app/api/world`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-asyncGet('/other/kbbi', async (req, res, next) => {
-    var apikey = req.query.apikey
-    var text = req.query.kata
-    if (!apikey) return res.json(loghandler.noapikey)
-    if (!text) return res.json({
-        status: false,
-        creator: `${creator}`,
-        message: "masukan parameter kata"
-    })
-    const check = await cekKey(apikey);
-    if (!check) return res.status(403).send({
-        status: 403,
-        message: `apikey ${apikey} not found, please register first! https://${req.hostname}/users/signup`,
-        result: "error"
-    });
-    let limit = await isLimit(apikey);
-    if (limit) return res.status(403).send({
-        status: 403,
-        message: 'your limit has been exhausted, reset every 12 PM'
-    });
-    fetch(encodeURI(`https://kbbi-api-zhirrr.vercel.app/api/kbbi?text=${text}`))
-        .then(response => response.json())
-        .then(data => {
-            var result = data;
-            res.json({
-                result
-            })
-        })
-        .catch(e => {
-            console.log(e);
-            res.json(loghandler.error)
-        })
-    limitAdd(apikey);
-})
-
-module.exports = router
+module.exports = router;
+module.exports.docs = docs;
+module.exports.categories = CATEGORIES;

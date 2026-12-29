@@ -40,15 +40,15 @@ router.post('/login', async (req, res, next) => {
 //Verifikasi email
 router.get('/activation/', async (req, res) => {
    let id = req.query.id;
-   if (!id) {
+   if (!id || typeof id !== 'string') {
       req.flash('error_msg', "Invalid activation token")
-      res.redirect("/users/register");
+      return res.redirect("/users/signup");
    }
 
    await jwt.verify(id, ACTIVATION_TOKEN_SECRET, async (err, user) => {
       if (err) {
          req.flash('error_msg', "Invalid activation token")
-         res.redirect("/users/register");
+         res.redirect("/users/signup");
       } else {
          const {
             apikey,
@@ -65,7 +65,7 @@ router.get('/activation/', async (req, res) => {
             req.flash('error_msg', "Sorry. A user with that email address already exists. Please use another email!")
             res.redirect("/users/signup");
          } else {
-            addUser(username, email, password, apikey);
+            await addUser(username, email, password, apikey);
             req.flash('success_msg', "Sign up successful. Please login to use our service.")
             res.redirect("/users/login");
          }
@@ -86,7 +86,11 @@ router.post('/signup', async (req, res) => {
          pass,
          pass2
       } = req.body;
-      if (pass.length < 6 || pass2 < 6) {
+      if ([email, username, pass, pass2].some((v) => typeof v !== 'string' || !v.trim())) {
+         req.flash('error_msg', 'Semua kolom wajib diisi');
+         return res.redirect('/users/signup');
+      }
+      if (pass.length < 6 || pass2.length < 6) {
          req.flash('error_msg', 'Password must contain at least 6 characters');
          return res.redirect('/users/signup');
       }
@@ -110,8 +114,14 @@ router.post('/signup', async (req, res) => {
                password: hashedPassword
             }
             const activationToken = createActivationToken(newUser)
-            const url = `https://${req.hostname}/users/activation?id=${activationToken}`
-            await sendEmail.inboxGmailRegist(email, url);
+            const url = `${req.protocol}://${req.get('host')}/users/activation?id=${activationToken}`
+            try {
+               await sendEmail.inboxGmailRegist(email, url);
+            } catch (e) {
+               console.log('Gagal kirim email verifikasi:', e.message);
+               req.flash('error_msg', 'Email verifikasi gagal dikirim, hubungi admin');
+               return res.redirect('/users/signup');
+            }
             req.flash('success_msg', 'You are now registered, please check your email to verify your account');
             return res.redirect('/users/login');
          }
@@ -121,6 +131,8 @@ router.post('/signup', async (req, res) => {
       }
    } catch (err) {
       console.log(err);
+      req.flash('error_msg', 'Terjadi kesalahan, coba lagi');
+      res.redirect('/users/signup');
    }
 })
 

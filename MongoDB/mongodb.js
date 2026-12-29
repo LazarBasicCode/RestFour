@@ -10,6 +10,10 @@ function connectMongoDb() {
     db.on('error', console.error.bind(console, 'connection error:'));
     db.once('open', () => {
       console.log('Succes connect to MONGODB ✅');
+      require('./schema').User.updateOne(
+        { email: ownerEmail },
+        { vipPermanent: true, vipUntil: null }
+      ).exec();
     });
 };
 

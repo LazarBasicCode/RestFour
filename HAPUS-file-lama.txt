@@ -1,0 +1,10 @@
+views/cecan.ejs
+views/downloader.ejs
+views/game.ejs
+views/index.ejs
+views/islam.ejs
+views/news.ejs
+views/nsfw.ejs
+views/other.ejs
+views/photooxy.ejs
+views/search.ejs

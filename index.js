@@ -85,91 +85,23 @@ app.get('/', (req, res) => {
 app.get('/docs', isAuthenticated, async(req, res) => {
   res.redirect('/beranda');
 })
-app.get('/cecan', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('cecan', {
-    apikey,
-    layout: 'cecan'
-  });
-})
-
-app.get('/downloader', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('downloader', {
-    apikey,
-    layout: 'downloader'
-  });
-})
-
-app.get('/news', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('news', {
-    apikey,
-    layout: 'news'
-  });
-})
-
-app.get('/photooxy', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('photooxy', {
-  apikey,
-    layout: 'photooxy'
-  });
-})
-
-app.get('/search', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('search', {
-    apikey,
-    layout: 'search'
-  });
-})
-
-app.get('/nsfw', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('nsfw', {
-    apikey,
-    layout: 'nsfw'
-  });
-})
-
-app.get('/islam', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('islam', {
-    apikey,
-    layout: 'islam'
-  });
-})
-
-app.get('/game', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('game', {
-    apikey,
-    layout: 'game'
-  });
-})
-
-app.get('/other', isAuthenticated, async(req, res) => {
-  let getkey = await getApikey(req.user.id)
-  let { apikey, username } = getkey
-  res.render('other', {
-    apikey,
-    layout: 'other'
-  });
+// Halaman dokumentasi per kategori (/downloader, /ai, /tools, /search), dibuat dari routes/api.js
+apirouter.categories.forEach((kat) => {
+  app.get('/' + kat.slug, isAuthenticated, async (req, res) => {
+    let { apikey } = await getApikey(req.user.id)
+    res.render('kategori', {
+      apikey,
+      kat,
+      docs: apirouter.docs.filter((d) => d.cat === kat.slug),
+      layout: false
+    });
+  })
 })
 
 app.use('/api', require('./lib/gate'), apirouter)
 app.use('/users', userrouter)
 app.use('/beranda', require('./routes/beranda'))
-app.use('/admin', require('./routes/admin'))
+app.use(require('./routes/admin'))
 
 app.use(function(err, req, res, next) {
     if (res.headersSent) return next(err);

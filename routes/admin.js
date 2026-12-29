@@ -3,8 +3,9 @@ const crypto = require('crypto');
 const { isOwner } = require('../lib/auth');
 const { User } = require('../MongoDB/schema');
 
-router.use(isOwner);
-router.use((req, res, next) => {
+// Halaman Admin (= Owner), dipasang di root: /pengguna, /endpoint, /backup, /cari, /notif.
+// Hanya path ini yang dijaga, jadi path lain tetap 404 biasa.
+router.use(['/pengguna', '/endpoint', '/backup', '/cari', '/notif'], isOwner, (req, res, next) => {
     req.session.csrf = req.session.csrf || crypto.randomBytes(24).toString('hex');
     if (req.method === 'POST' && (req.get('x-csrf') || req.body.csrf) !== req.session.csrf)
         return res.status(403).send('Token tidak valid, muat ulang halaman');
@@ -14,9 +15,13 @@ router.use((req, res, next) => {
 
 require('./admin-more')(router);
 
-router.get('/', async (req, res, next) => {
+router.get('/pengguna', async (req, res, next) => {
     try {
-        const users = await User.find({}, 'username email limit banned apikey vipUntil vipPermanent').lean();
+        const users = (
+            await User.find({}, 'username email limit banned apikey vipUntil vipPermanent').lean()
+        ).map((u) =>
+            u.email === global.ownerEmail ? { ...u, limit: '∞', vipPermanent: true } : u,
+        );
         res.render('admin/pengguna', {
             layout: false,
             users,
@@ -28,7 +33,7 @@ router.get('/', async (req, res, next) => {
     }
 });
 
-router.post('/users', async (req, res, next) => {
+router.post('/pengguna', async (req, res, next) => {
     try {
         const ids = [].concat(req.body.ids || []);
         // akun Owner tidak boleh kena aksi apa pun
@@ -88,7 +93,7 @@ router.post('/users', async (req, res, next) => {
             if (!Object.keys(update.$set).length) delete update.$set;
             await User.updateMany(filter, update);
         } else if (action === 'hapus') await User.deleteMany(filter);
-        res.redirect('/admin');
+        res.redirect('/pengguna');
     } catch (e) {
         next(e);
     }

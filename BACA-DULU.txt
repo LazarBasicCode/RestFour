@@ -1,0 +1,7 @@
+1. Ekstrak zip ke folder repo, timpa semua file.
+2. Hapus file yang tercantum di HAPUS-file-lama.txt (halaman kategori lama).
+   Kalau pernah memasang zip sebelumnya yang memakai nama "owner", hapus juga:
+   routes/owner*.js dan folder views/owner/
+3. Jalankan:  npm install
+   (menambah cheerio, qs, btch-downloader; membuang @bochilteam/scraper)
+4. Restart server.
