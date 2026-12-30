@@ -111,7 +111,7 @@ router.post('/signup', async (req, res) => {
             const activationToken = createActivationToken(newUser)
             const url = `${req.protocol}://${req.get('host')}/users/activation?id=${activationToken}`
             try {
-               await sendEmail.inboxGmailRegist(email, url);
+               await sendEmail.inboxGmailRegist(email, url, username);
             } catch (e) {
                console.log('Gagal kirim email verifikasi:', e.message);
                req.flash('error_msg', 'Email verifikasi gagal dikirim, hubungi admin');

@@ -1,0 +1,33 @@
+TERIMA KASIH / CREDITS
+======================
+
+RestFour dibangun di atas karya dan bantuan banyak orang.
+
+Dasar proyek
+------------
+- Zeeoneofc (https://github.com/zeeoneofficial)
+  Pembuat REST API awal yang menjadi dasar proyek ini.
+
+Kontributor & teman
+-------------------
+- Zahir
+- Eka
+- Loli Killer
+- Rynz
+- Creative Team
+- Danzzcoding
+
+Tampilan & komponen
+-------------------
+- Black Dashboard oleh Creative Tim (tema dasar halaman dokumentasi)
+- Public Sans (Google Fonts) dan Material Symbols (Google)
+- Nucleo Icons
+
+Layanan & pustaka
+-----------------
+- Brevo (pengiriman email transaksional)
+- Render (hosting)
+- MongoDB Atlas (database)
+- Node.js, Express, Mongoose, dan seluruh pustaka open source di package.json
+
+Lisensi: ISC (lihat package.json).

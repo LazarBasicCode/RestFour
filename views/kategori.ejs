@@ -6,29 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="description" content="Situs web REST API yang menyediakan berbagai macam fitur untuk mengembangkan aplikasimu.">
     <meta name="robots" content="archive, follow, imageindex, index, odp, snippet, translate">
-    <meta name="author" content="zeeoneofc">
+    <meta name="author" content="<%= creator %>">
     <title><%= kat.menu %> | REST API</title>
-    <meta property="og:site_name" name="og:site_name" content="Alphabot APIs">
-    <meta property="og:title" name="og:title" content="Alphabot - REST APIs">
-    <meta property="og:url" name="og:url" content="https://api-alphabot.herokuapp.com/">
-    <meta property="og:image" name="og:image" content="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
+    <meta property="og:site_name" name="og:site_name" content="<%= creator %> APIs">
+    <meta property="og:title" name="og:title" content="<%= creator %> - REST APIs">
     <meta property="og:description" name="og:description" content="A REST APIs website that provides a wide variety of features for developers.">
-    <link rel="apple-touch-icon" sizes="57x57" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="apple-touch-icon" sizes="60x60" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="apple-touch-icon" sizes="72x72" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="apple-touch-icon" sizes="76x76" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="apple-touch-icon" sizes="114x114" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="apple-touch-icon" sizes="120x120" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="apple-touch-icon" sizes="144x144" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="apple-touch-icon" sizes="152x152" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="apple-touch-icon" sizes="180x180" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
     <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico">
-    <link rel="icon" type="image/png" sizes="192x192" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="icon" type="image/png" sizes="32x32" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="icon" type="image/png" sizes="96x96" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
-    <link rel="icon" type="image/png" sizes="16x16" href="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
     <meta name="msapplication-TileColor" content="#ffffff">
-    <meta name="msapplication-TileImage" content="https://telegra.ph/file/5084b8b304e57794ed83c.jpg">
     <meta name="theme-color" content="#ffffff">
   <link href="https://fonts.googleapis.com/css?family=Poppins:200,300,400,600,700,800" rel="stylesheet" />
   <link href="https://use.fontawesome.com/releases/v5.0.6/css/all.css" rel="stylesheet">
@@ -73,14 +57,6 @@
             <a href="javascript:void(0)" class="simple-text logo-mini">
             </a>
           </div>
-        <ul class="nav">
-          <li>
-            <a href="https://github.com/zeeoneofficial">
-            <i class="tim-icons icon-send"></i>
-            <p>zeeoneofc</p>
-            </a>
-          </li>
-        </ul>
       </div>
     </div>
     <div class="main-panel app-content">
@@ -113,7 +89,7 @@
               <li class="dropdown nav-item">
                 <a href="#" class="dropdown-toggle nav-link" data-toggle="dropdown">
                   <div class="photo">
-                    <img src="https://telegra.ph/file/77bab9724c416edc8bf61.jpg" alt="Profile Photo">
+                    <img src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23ef4b63'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23fff'/%3E%3Cpath d='M6 38c1-9 7-13 14-13s13 4 14 13z' fill='%23fff'/%3E%3C/svg%3E" alt="Profil">
                   </div>
                   <b class="caret d-none d-lg-block d-xl-block"></b>
                   <p class="d-lg-none">
@@ -202,7 +178,7 @@
           <ul class="nav">
             <li class="nav-item">
               <a href="javascript:void(0)" class="nav-link">
-                ZEEONE OFC
+                <%= creator %>
               </a>
             </li>
           </ul>
@@ -210,8 +186,7 @@
             ©
             <script>
               document.write(new Date().getFullYear())
-            </script> made with <i class="tim-icons icon-heart-2"></i> by
-            <a href="https://github.com/zeeoneofficial" target="_blank">ZeeoneOfc</a> for a better web.
+            </script> made with <i class="tim-icons icon-heart-2"></i> by <%= creator %>.
           </div>
         </div>
       </footer>
@@ -241,12 +216,6 @@
           <span class="badge light-badge mr-2"></span>
           <span class="badge dark-badge ml-2"></span>
           <span class="color-label">DARK MODE</span>
-        </li>
-        <li class="button-container">
-          <a class="text-center">Contact Me</a>
-          <a href="https://wa.me/62887435047326?text=Hallo%20bang" target="_blink" class="btn btn-success btn-block btn-round">Whatsapp</a>
-          <a href="https://t.me/zeeoneofc" target="_blink" class="btn btn-info btn-block btn-round">Telegram</a>
-          <a href="https://instagram.com/zeeoneofc" target="_blink" class="btn btn-primary btn-block btn-round">Instagram</a>
         </li>
       </ul>
     </div>

@@ -264,7 +264,7 @@ api('tools', 'Cuaca', '/tools/cuaca', [['kota', 'Surabaya']], async (req) => {
 api('search', 'Wikipedia', '/search/wiki', [['query', 'Indonesia'], ['lang', 'id', false]], async (req) => {
     const lang = q(req, 'lang', 'id').toLowerCase();
     if (!/^[a-z]{2,3}$/.test(lang)) throw new Bad('lang tidak valid, contoh: id atau en');
-    const wikiHeaders = { 'User-Agent': 'MyRestAPI/1.0 (https://github.com/zeeoneofficial/my-rest-api)' };
+    const wikiHeaders = { 'User-Agent': `${global.creator || 'RestFour'}/1.0` };
     const s = await http.get(`https://${lang}.wikipedia.org/w/rest.php/v1/search/title`, {
         params: { q: q(req, 'query'), limit: 1 },
         headers: wikiHeaders,

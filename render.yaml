@@ -1,0 +1,28 @@
+# Blueprint Render: New + > Blueprint, pilih repo ini.
+services:
+  - type: web
+    name: restfour
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CREATOR
+        value: RestFour
+      - key: MONGO_DB_URI
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ACTIVATION_TOKEN_SECRET
+        generateValue: true
+      - key: OWNER_EMAIL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_USER        # sender yang sudah diverifikasi di Brevo
+        sync: false
+      - key: SUPPORT_EMAIL     # opsional
+        sync: false

@@ -221,7 +221,7 @@ Image Docker sudah menyertakan `HEALTHCHECK` yang memanggil `/health`.
 
 ## Kredit
 
-Proyek ini dikembangkan dari karya [Zeeoneofc](https://github.com/zeeoneofficial). Terima kasih juga kepada Zahir, Eka, Loli Killer, Rynz, Creative Team, dan Danzzcoding.
+Daftar kredit dan ucapan terima kasih ada di [thanksfor.txt](thanksfor.txt).
 
 Lisensi: ISC.
 
