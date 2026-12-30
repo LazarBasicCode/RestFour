@@ -29,6 +29,7 @@ connectMongoDb();
 require('mongoose').connection.once('open', () => require('./lib/gate').muat().catch(() => {}));
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.set("json spaces", 2)
 // CSP dimatikan karena view memakai skrip/gaya inline; header keamanan lain tetap aktif
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(compression());
@@ -39,6 +40,16 @@ const limiter = rateLimit({
   message: 'Oops too many requests'
 });
 app.use(limiter);
+
+// Health check: dipasang sebelum sesi supaya tetap menjawab walau database mati
+app.get('/health', async (req, res) => {
+  const db = require('mongoose').connection;
+  // Di serverless instance bisa baru menyala: beri waktu maksimal 10 detik untuk konek
+  for (let i = 0; i < 100 && db.readyState !== 1; i++) await new Promise((r) => setTimeout(r, 100));
+  const dbUp = db.readyState === 1;
+  const alasan = require('./MongoDB/mongodb').alasan;
+  res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down', ...(!dbUp && { alasan: alasan || 'masih menyambung' }), uptime: Math.round(process.uptime()) });
+});
 
 // Reset limit harian, dipanggil Vercel Cron (lihat vercel.json)
 app.get('/cron/reset', async (req, res, next) => {
@@ -112,12 +123,6 @@ app.use(function(req, res, next) {
   res.locals.user = req.user || null;
   next();
 })
-
-// Health check untuk monitoring / load balancer
-app.get('/health', (req, res) => {
-  const dbUp = require('mongoose').connection.readyState === 1;
-  res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down', uptime: Math.round(process.uptime()) });
-});
 
 app.get('/', (req, res) => {
   // Ringkasan kategori + jumlah endpoint untuk halaman awal
