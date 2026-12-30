@@ -27,7 +27,6 @@
 
     if (
         !('IntersectionObserver' in window) ||
-        document.documentElement.classList.contains('lite') ||
         (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     ) {
         semuaHighlight().forEach((h) => h.classList.add('is-on'));
@@ -241,6 +240,7 @@
         { passive: true }
     );
 
+    const lite = document.documentElement.classList.contains('lite');
     const peta = new Map(grup.map((g) => [g.el, g]));
 
     const io = new IntersectionObserver(
@@ -256,7 +256,7 @@
 
                 if (cukup && !g.aktif) {
                     masuk.push({ g, atas: e.boundingClientRect.top });
-                } else if (!e.isIntersecting && g.aktif) {
+                } else if (!e.isIntersecting && g.aktif && !lite) {
                     reset(g); // keluar total dari layar -> siap diulang
                 }
             });

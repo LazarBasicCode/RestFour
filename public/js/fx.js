@@ -5,7 +5,8 @@
 (function () {
   'use strict';
   var d = document, root = d.documentElement, body = d.body;
-  var reduce = root.classList.contains('lite') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var lite = root.classList.contains('lite'); // HP: lewati canvas, ripple, tilt
   root.classList.remove('no-js');
   try { sessionStorage.removeItem('fxEnter'); } catch (e) {} // login gagal/kembali: bersihkan sisa transisi
 
@@ -42,7 +43,7 @@
     setTimeout(function () { body.classList.add('is-ready'); d.dispatchEvent(new Event('fx:ready')); }, reduce ? 0 : 750);
   }
   function whenLoaded() {
-    var wait = reduce ? 0 : Math.max(0, 900 - (Date.now() - started));
+    var wait = Math.max(0, 900 - (Date.now() - started));
     setTimeout(finish, wait);
   }
   if (d.readyState === 'complete') whenLoaded(); else window.addEventListener('load', whenLoaded);
@@ -81,7 +82,7 @@
   var waves = [];
   var pushWave = function () {};
 
-  if (canvas && !reduce) {
+  if (canvas && !reduce && !lite) {
     var ctx = canvas.getContext('2d'), W, H, dpr, dots = [], GAP = 34;
     var build = function () {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -130,7 +131,7 @@
   window.addEventListener('touchmove', function (e) { var t = e.touches[0]; if (t) { mouse.tx = t.clientX; mouse.ty = t.clientY; } }, { passive: true });
 
   var lastTouch = 0;
-  function onPress(x, y) { if (reduce) return; burst(x, y); pushWave(x, y); }
+  function onPress(x, y) { if (reduce || lite) return; burst(x, y); pushWave(x, y); }
   window.addEventListener('mousedown', function (e) { if (Date.now() - lastTouch > 600) onPress(e.clientX, e.clientY); });
   window.addEventListener('touchstart', function (e) { lastTouch = Date.now(); var t = e.touches[0]; if (t) onPress(t.clientX, t.clientY); }, { passive: true });
 
@@ -145,7 +146,7 @@
   });
 
   /* ---------- 4. Tilt 3D halus (data-tilt) ---------- */
-  if (!reduce) d.querySelectorAll('[data-tilt]').forEach(function (el) {
+  if (!reduce && !lite) d.querySelectorAll('[data-tilt]').forEach(function (el) {
     el.addEventListener('mousemove', function (e) {
       var r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
       el.style.transform = 'perspective(900px) rotateY(' + (px * 6).toFixed(2) + 'deg) rotateX(' + (-py * 6).toFixed(2) + 'deg)';

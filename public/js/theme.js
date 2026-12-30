@@ -31,8 +31,7 @@
   })();
   window.fxLite = { on: lite, set: function (v) { try { localStorage.setItem('lite', v ? '1' : '0'); } catch (e) {} location.reload(); } };
 
-  // lite memakai jalur "reduce motion" yang sudah ada di semua skrip
-  var reduce = lite || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function stored() { try { return localStorage.getItem('theme'); } catch (e) { return null; } }
   function isDark() {
@@ -59,7 +58,7 @@
   // Ganti tema dengan efek "tetesan" yang melebar dari tombol (View Transitions API)
   function toggle(btn) {
     var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    if (!document.startViewTransition || reduce) return apply(next, true);
+    if (!document.startViewTransition || reduce || lite) return apply(next, true); // lite: tanpa snapshot layar penuh
     var r = btn && btn.getBoundingClientRect ? btn.getBoundingClientRect() : { left: innerWidth - 40, top: 40, width: 0, height: 0 };
     var x = r.left + r.width / 2, y = r.top + r.height / 2;
     var end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));

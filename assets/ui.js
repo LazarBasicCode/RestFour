@@ -298,7 +298,6 @@ document.addEventListener('change', (e) => {
 (() => {
     if (
         !('IntersectionObserver' in window) ||
-        document.documentElement.classList.contains('lite') ||
         (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ||
         document.querySelector('.dash-panel')
     ) return;
@@ -349,7 +348,7 @@ document.addEventListener('change', (e) => {
                 if (cukupTerlihat && !terlihat.has(el)) {
                     terlihat.add(el);
                     masuk.push({ el, atas: entry.boundingClientRect.top });
-                } else if (!entry.isIntersecting && terlihat.has(el)) {
+                } else if (!entry.isIntersecting && terlihat.has(el) && !document.documentElement.classList.contains('lite')) {
                     terlihat.delete(el);
                     el.classList.remove('scroll-replay');
                 }

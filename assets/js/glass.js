@@ -6,7 +6,8 @@
 (function () {
   'use strict';
   var d = document, root = d.documentElement;
-  var reduce = root.classList.contains('lite') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var lite = root.classList.contains('lite'); // HP: lewati ripple/percikan
   var fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
   var T0 = window.__gxT0 || Date.now();
 
@@ -150,7 +151,7 @@
   }
   var lastTouch = 0;
   window.addEventListener('mousedown', function (e) {
-    if (Date.now() - lastTouch < 600 || reduce) return;
+    if (Date.now() - lastTouch < 600 || reduce || lite) return;
     burst(e.clientX, e.clientY);
     var b = e.target.closest && e.target.closest('.btn-primary, .icon-btn, .btn');
     if (b) {
@@ -160,7 +161,7 @@
       b.appendChild(w); w.addEventListener('animationend', function () { w.remove(); });
     }
   }, true);
-  window.addEventListener('touchstart', function (e) { lastTouch = Date.now(); var t = e.touches[0]; if (t && !reduce) burst(t.clientX, t.clientY); }, { passive: true });
+  window.addEventListener('touchstart', function (e) { lastTouch = Date.now(); var t = e.touches[0]; if (t && !reduce && !lite) burst(t.clientX, t.clientY); }, { passive: true });
 
   /* ---------- kilau spekular + tilt + magnet ---------- */
   if (fine && !reduce) {
@@ -243,7 +244,7 @@
     if (a.pathname === location.pathname && a.search === location.search) return;
     e.preventDefault();
     bar.classList.remove('is-done'); bar.style.transition = 'transform 1.2s cubic-bezier(.22,1,.36,1)'; bar.style.transform = 'scaleX(.85)';
-    if (!reduce) root.classList.add('gx-leaving');
+    root.classList.add('gx-leaving');
     setTimeout(function () { location.href = a.href; }, reduce ? 0 : 230);
   });
 
