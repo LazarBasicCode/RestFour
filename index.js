@@ -171,6 +171,14 @@ app.listen(PORT, () => {
     console.log(color("Server running on port " + PORT,'green'))
     // jam 00.00 WIB
     schedule.scheduleJob({ rule: '0 0 * * *', tz: 'Asia/Jakarta' }, () => resetAllLimit())
+
+    // Self-ping tiap 10 menit supaya Render gratis tidak tidur (RENDER_EXTERNAL_URL diisi otomatis oleh Render)
+    const url = process.env.RENDER_EXTERNAL_URL
+    if (url) {
+        setInterval(() => {
+            fetch(url + '/health').catch((e) => console.log('Self-ping gagal:', e.message))
+        }, 10 * 60 * 1000)
+    }
 })
 
 module.exports = app
