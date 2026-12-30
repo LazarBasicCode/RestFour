@@ -40,9 +40,25 @@ const limiter = rateLimit({
 });
 app.use(limiter);
 
+// Reset limit harian, dipanggil Vercel Cron (lihat vercel.json)
+app.get('/cron/reset', async (req, res, next) => {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.authorization !== `Bearer ${secret}`)
+    return res.status(401).json({ status: false, message: 'Unauthorized' });
+  try {
+    await resetAllLimit();
+    res.json({ status: true });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Di-require langsung supaya ikut terbawa saat Vercel membundel fungsi
+app.engine('ejs', require('ejs').__express);
+app.set('views', require('path').join(__dirname, 'views'));
 app.set('view engine', 'ejs');
 app.use(expressLayout);
-app.use(express.static("assets"))
+app.use(express.static("public")) // di Vercel folder public/ dilayani langsung oleh CDN
 
 app.enable('trust proxy');
 app.set("json spaces",2)
@@ -167,18 +183,21 @@ app.use(function (req, res, next) {
     })
 })
 
-app.listen(PORT, () => {
-    console.log(color("Server running on port " + PORT,'green'))
-    // jam 00.00 WIB
-    schedule.scheduleJob({ rule: '0 0 * * *', tz: 'Asia/Jakarta' }, () => resetAllLimit())
+// Di Vercel tidak perlu listen, jadwal, atau self-ping (pakai Vercel Cron)
+if (!process.env.VERCEL) {
+    app.listen(PORT, () => {
+        console.log(color("Server running on port " + PORT,'green'))
+        // jam 00.00 WIB
+        schedule.scheduleJob({ rule: '0 0 * * *', tz: 'Asia/Jakarta' }, () => resetAllLimit())
 
-    // Self-ping tiap 10 menit supaya Render gratis tidak tidur (RENDER_EXTERNAL_URL diisi otomatis oleh Render)
-    const url = process.env.RENDER_EXTERNAL_URL
-    if (url) {
-        setInterval(() => {
-            fetch(url + '/health').catch((e) => console.log('Self-ping gagal:', e.message))
-        }, 10 * 60 * 1000)
-    }
-})
+        // Self-ping tiap 10 menit supaya Render gratis tidak tidur (RENDER_EXTERNAL_URL diisi otomatis oleh Render)
+        const url = process.env.RENDER_EXTERNAL_URL
+        if (url) {
+            setInterval(() => {
+                fetch(url + '/health').catch((e) => console.log('Self-ping gagal:', e.message))
+            }, 10 * 60 * 1000)
+        }
+    })
+}
 
 module.exports = app

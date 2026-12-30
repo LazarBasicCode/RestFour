@@ -1,0 +1,313 @@
+/* ==========================================================
+   SIDA NOTIFICATIONS
+   Toast: bottom-right, 5s, geser tipis + fade.
+   Dropdown: attached to every existing notification bell.
+   ========================================================== */
+
+.sida-toast-stack {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 2147483000;
+    width: min(390px, calc(100vw - 28px));
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 8px;
+    pointer-events: none;
+    font-family: inherit;
+}
+
+.sida-toast {
+    --toast-fg: #111827;
+    --toast-bg: #f3f3f3;
+    --toast-grid: rgba(156, 163, 175, .18);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    min-height: 66px;
+    padding: 11px 12px 12px 13px;
+    border: 1px solid rgba(15, 23, 42, .08);
+    border-radius: 10px;
+    color: var(--toast-fg);
+    background-color: var(--toast-bg);
+    background-image:
+        linear-gradient(0deg, transparent 23%, var(--toast-grid) 24%, var(--toast-grid) 25%, transparent 26%,
+        transparent 73%, var(--toast-grid) 74%, var(--toast-grid) 75%, transparent 76%, transparent),
+        linear-gradient(90deg, transparent 23%, var(--toast-grid) 24%, var(--toast-grid) 25%, transparent 26%,
+        transparent 73%, var(--toast-grid) 74%, var(--toast-grid) 75%, transparent 76%, transparent);
+    background-size: 46px 46px;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .12);
+    pointer-events: auto;
+    isolation: isolate;
+    animation: sidaToastIn 260ms cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.sida-toast--success {
+    --toast-fg: #047857;
+    --toast-bg: #7dffbc;
+    --toast-grid: rgba(16, 185, 129, .22);
+    border-color: rgba(4, 120, 87, .12);
+}
+.sida-toast--info {
+    --toast-fg: #1e3a8a;
+    --toast-bg: #7eb8ff;
+    --toast-grid: rgba(59, 131, 246, .22);
+    border-color: rgba(30, 58, 138, .12);
+}
+.sida-toast--warning {
+    --toast-fg: #78350f;
+    --toast-bg: #ffe57e;
+    --toast-grid: rgba(245, 159, 11, .22);
+    border-color: rgba(120, 53, 15, .12);
+}
+.sida-toast--error {
+    --toast-fg: #7f1d1d;
+    --toast-bg: #ff7e7e;
+    --toast-grid: rgba(239, 68, 68, .22);
+    border-color: rgba(127, 29, 29, .12);
+}
+
+.sida-toast__icon,
+.sida-toast__close {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+}
+
+.sida-toast__icon {
+    width: 31px;
+    height: 31px;
+}
+ .sida-toast__icon .material-symbols-outlined {
+    font-size: 24px;
+    color: currentColor;
+}
+.sida-toast__glyph {
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 25px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 1;
+}
+.sida-toast__body {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.sida-toast__title {
+    font-size: .78rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+.sida-toast__message {
+    font-size: .73rem;
+    line-height: 1.4;
+    user-select: none;
+}
+.sida-toast__close {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 6px;
+    color: currentColor;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+.sida-toast__close:hover {
+    background: rgba(255, 255, 255, .34);
+}
+.sida-toast__close:active {
+    transform: scale(1.08);
+}
+.sida-toast__close .material-symbols-outlined {
+    font-size: 18px;
+}
+
+.sida-toast__progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: currentColor;
+    transform-origin: left center;
+    animation: sidaToastProgress 5000ms linear forwards;
+    opacity: .75;
+}
+
+.sida-toast.is-repositioning {
+    animation: sidaToastReposition 200ms ease-out both;
+}
+
+.sida-toast.is-leaving {
+    animation: sidaToastOut 180ms ease-in forwards;
+}
+
+@keyframes sidaToastIn {
+    from { opacity: 0; transform: translate3d(16px, 0, 0); }
+    to   { opacity: 1; transform: none; }
+}
+@keyframes sidaToastProgress {
+    from { transform: scaleX(1); }
+    to { transform: scaleX(0); }
+}
+@keyframes sidaToastReposition {
+    from { transform: translateY(-6px); }
+    to   { transform: none; }
+}
+@keyframes sidaToastOut {
+    from { opacity: 1; max-height: 120px; margin-top: 0; margin-bottom: 0; }
+    to   { opacity: 0; transform: translate3d(16px, 0, 0); max-height: 0; margin-top: -4px; margin-bottom: -4px; }
+}
+
+/* ---------- Bell + notification dropdown ----------
+   Markup: #notifDropdown.notif-dropdown > #notifToggleBtn + #notifPanel.notif-panel
+   Semua style lonceng ada DI SINI (bagian 18 di style.css dihapus). */
+
+/* Penyebab bug "Belum ada notifikasi" muncul terus: display:flex pada
+   .notif-empty / .notif-panel-body menimpa [hidden] bawaan browser. */
+.notif-dropdown [hidden] { display: none !important; }
+
+.notif-dropdown { position: relative; z-index: 95; }
+
+.notif-dropdown .icon-btn { position: relative; }
+.notif-dropdown #notifDot,
+.notif-dropdown .dot {
+    position: absolute; top: 7px; right: 8px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #ef4444; border: 2px solid var(--card, #fff);
+    pointer-events: none;
+}
+
+.notif-panel {
+    position: absolute; top: calc(100% + 10px); right: 0; z-index: 90;
+    width: min(360px, calc(100vw - 32px)); max-height: 460px;
+    display: flex; flex-direction: column;
+    background: var(--card); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 6px 18px rgba(39, 46, 74, .12);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: translateY(-4px);
+    transition: opacity .16s ease, transform .16s ease, visibility .16s ease;
+}
+.notif-dropdown.is-open .notif-panel {
+    opacity: 1; visibility: visible; pointer-events: auto;
+    transform: none;
+}
+body.dark-mode .notif-panel { box-shadow: 0 6px 18px rgba(0, 0, 0, .28); }
+
+.notif-panel-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 14px 16px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.notif-panel-title { font-size: 14.5px; font-weight: 800; color: var(--ink); margin: 0; }
+.notif-mark-all {
+    font-size: 11.5px; font-weight: 700; color: var(--primary);
+    background: transparent; border: none; padding: 4px 6px; border-radius: 6px; cursor: pointer;
+    transition: background-color .15s ease;
+}
+.notif-mark-all:hover { background: var(--primary-soft); }
+
+.notif-panel-body {
+    overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+}
+.notif-group-label {
+    padding: 10px 10px 4px; font-size: 10.5px; font-weight: 800;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint);
+}
+.notif-item {
+    position: relative; display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px; border-radius: 10px; text-decoration: none; cursor: pointer;
+    transition: background-color .15s ease;
+}
+.notif-item:hover { background: var(--canvas); }
+.notif-item.is-unread { background: var(--primary-soft); }
+.notif-item.is-unread:hover { background: var(--primary-soft); filter: brightness(.97); }
+
+.notif-item-icon {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--canvas); color: var(--ink-muted); border: 1px solid var(--border);
+}
+.notif-item-icon.c-primary { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+.notif-item-icon.c-success { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+.notif-item-icon.c-info    { background: var(--info-bg);    color: var(--info);    border-color: var(--info-border); }
+.notif-item-icon.c-warning { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+.notif-item-icon.c-danger  { background: var(--danger-bg);  color: var(--danger);  border-color: var(--danger-border); }
+
+.notif-item-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-right: 14px; }
+.notif-item-title { font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.notif-item-desc {
+    font-size: 11.5px; font-weight: 500; color: var(--ink-muted); line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.notif-item-time { font-size: 10.5px; font-weight: 600; color: var(--ink-faint); margin-top: 2px; }
+.notif-item-dot {
+    position: absolute; top: 14px; right: 10px; width: 7px; height: 7px;
+    border-radius: 50%; background: var(--primary);
+}
+
+.notif-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 6px; padding: 40px 20px;
+}
+.notif-empty-icon {
+    font-size: 30px; color: var(--ink-faint); background: var(--canvas);
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 4px;
+}
+.notif-empty-title { font-size: 13px; font-weight: 700; color: var(--ink); margin: 0; }
+.notif-empty-desc { font-size: 11.5px; font-weight: 500; color: var(--ink-muted); margin: 0; max-width: 220px; }
+
+.notif-panel-footer { flex-shrink: 0; padding: 10px 14px; border-top: 1px solid var(--border); text-align: center; }
+.notif-view-all { font-size: 12px; font-weight: 700; color: var(--primary); text-decoration: none; }
+.notif-view-all:hover { text-decoration: underline; }
+
+@media (max-width: 480px) {
+    .notif-panel { position: fixed; top: calc(var(--header-h, 64px) + 6px); right: 12px; left: 12px; width: auto; }
+}
+
+/* ---------- Modal detail notifikasi ---------- */
+.notifm-overlay {
+    position: fixed; inset: 0; z-index: 2147482500;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(15, 23, 42, .45); backdrop-filter: blur(3px);
+    opacity: 0; transition: opacity .2s ease;
+}
+.notifm-overlay.is-open, .notifm-overlay.is-closing { display: flex; }
+.notifm-overlay.is-open { opacity: 1; }
+.notifm-box {
+    position: relative; width: min(420px, 100%); padding: 28px 24px 22px;
+    background: var(--card); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 16px; box-shadow: 0 12px 32px rgba(15, 23, 42, .2);
+    text-align: center; transform: translateY(6px);
+    transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.notifm-overlay.is-open .notifm-box { transform: none; }
+.notifm-box .modal-close-btn { position: absolute; top: 10px; right: 10px; }
+.notifm-icon {
+    width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--canvas); color: var(--ink-muted); border: 1px solid var(--border);
+}
+.notifm-icon.c-primary { background: var(--primary-soft); color: var(--primary); border-color: var(--primary-border); }
+.notifm-icon.c-success { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+.notifm-icon.c-info    { background: var(--info-bg);    color: var(--info);    border-color: var(--info-border); }
+.notifm-icon.c-warning { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+.notifm-icon.c-danger  { background: var(--danger-bg);  color: var(--danger);  border-color: var(--danger-border); }
+.notifm-type { font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-faint); }
+.notifm-title { margin: 6px 0 8px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.notifm-desc { margin: 0 0 16px; font-size: 12.5px; line-height: 1.55; color: var(--ink-muted); }
+.notifm-meta { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px solid var(--border); text-align: left; }
+.notifm-meta-row { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); }
+.notifm-meta-row .material-symbols-outlined { font-size: 17px; }

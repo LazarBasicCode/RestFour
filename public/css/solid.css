@@ -1,0 +1,79 @@
+/*
+ * Warna solid: semua gradasi dari tema SIDA dimatikan.
+ * File ini dimuat lewat bridge.css, setelah style.css dan dashboard.css.
+ */
+
+/* ---------- Latar kartu, sidebar, dan navbar ---------- */
+body.dark-mode .header-capsule,
+body.dark-mode .stat-card,
+body.dark-mode .filter-card,
+body.dark-mode .table-card,
+body.dark-mode .app-sidebar,
+body.dark-mode .donut-card,
+.donut-card {
+    background-image: none;
+    background-color: var(--card);
+}
+
+/* ---------- Panel sapaan dashboard ---------- */
+.dash-panel,
+body:not(.dark-mode) .dash-panel {
+    background: var(--card);
+    animation: none;
+}
+
+/* ---------- Tiga kartu di panel sapaan ---------- */
+.stat-hero-card {
+    border: 1px solid var(--border);
+}
+
+.stat-hero-card.hero-primary {
+    background: color-mix(in srgb, var(--primary) 26%, var(--card));
+}
+
+.stat-hero-card.hero-info {
+    background: color-mix(in srgb, #2ee6e6 20%, var(--card));
+}
+
+.stat-hero-card.hero-warning {
+    background: color-mix(in srgb, #ffc65c 20%, var(--card));
+}
+
+.apikey-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.apikey-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+}
+
+.apikey-row .icon-btn {
+    width: 32px;
+    height: 32px;
+    flex: none;
+    color: inherit;
+}
+
+body:not(.dark-mode) .stat-hero-card {
+    color: var(--ink);
+}
+
+/* ---------- Bar chart ---------- */
+.bar-chart-holder .bar-rect {
+    fill: var(--primary);
+}
+
+/* ---------- Pegangan geser sidebar: tanpa gradasi pada titik tiga ---------- */
+.sidebar-resizer {
+    background-image: none;
+}

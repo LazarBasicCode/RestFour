@@ -1,13 +1,11 @@
-const fs = require('fs'),
-    path = require('path'),
-    express = require('express');
-const { User, Endpoint, Usage } = require('../MongoDB/schema');
+const express = require('express'),
+    zlib = require('zlib');
+const { User, Endpoint, Usage, Backup } = require('../MongoDB/schema');
 
-const dir = path.join(process.cwd(), 'backups'); // di luar folder assets, tidak bisa diakses publik
-const aman = (n) => /^[\w-]+\.json$/.test(n) && path.join(dir, n);
+// Backup disimpan di MongoDB (dikompres gzip), karena filesystem Vercel tidak bisa ditulis
+const aman = (n) => /^[\w-]+\.json$/.test(n) && n;
 
 async function simpan(awalan, dibuatOleh) {
-    fs.mkdirSync(dir, { recursive: true });
     const nama = `${awalan}-${Date.now()}.json`;
     const [users, endpoints, usage] = await Promise.all([
         User.find().lean(),
@@ -24,7 +22,14 @@ async function simpan(awalan, dibuatOleh) {
         endpoints,
         usage,
     };
-    fs.writeFileSync(path.join(dir, nama), JSON.stringify(data));
+    const json = JSON.stringify(data);
+    await Backup.create({
+        nama,
+        dibuatOleh: data._meta.createdBy,
+        jumlahBaris: data._meta.rowCount,
+        size: Buffer.byteLength(json),
+        data: zlib.gzipSync(json),
+    });
     return nama;
 }
 
@@ -52,42 +57,11 @@ module.exports = (router, wrap) => {
     router.get(
         '/backup',
         wrap(async (req, res) => {
-            fs.mkdirSync(dir, { recursive: true });
-            const files = fs
-                .readdirSync(dir)
-                .filter(aman)
-                .map((nama) => {
-                    const file = path.join(dir, nama);
-                    const stat = fs.statSync(file);
-                    let data;
-                    try {
-                        data = JSON.parse(fs.readFileSync(file, 'utf8'));
-                    } catch (error) {
-                        if (!(error instanceof SyntaxError)) throw error;
-                    }
-                    const arraysValid =
-                        data &&
-                        Array.isArray(data.users) &&
-                        Array.isArray(data.endpoints) &&
-                        Array.isArray(data.usage);
-                    const valid =
-                        arraysValid &&
-                        data.users.some((user) => user && user.email === global.ownerEmail);
-                    return {
-                        nama,
-                        size: stat.size,
-                        mtime: stat.mtime,
-                        mtimeMs: stat.mtimeMs,
-                        dibuatOleh: data && data._meta && typeof data._meta.createdBy === 'string'
-                            ? data._meta.createdBy
-                            : '-',
-                        jumlahBaris: arraysValid
-                            ? data.users.length + data.endpoints.length + data.usage.length
-                            : null,
-                        valid,
-                    };
-                })
-                .sort((a, b) => b.mtimeMs - a.mtimeMs);
+            const files = (await Backup.find({}, '-data').sort({ mtime: -1 }).lean()).map((f) => ({
+                ...f,
+                mtimeMs: f.mtime.getTime(),
+                valid: true,
+            }));
             const [users, endpoints, usage] = await Promise.all([
                 User.countDocuments(),
                 Endpoint.countDocuments(),
@@ -106,16 +80,19 @@ module.exports = (router, wrap) => {
     router.post(
         '/backup',
         wrap(async (req, res) => {
-            const { action, nama, konfirmasi } = req.body,
-                file = aman(String(nama));
+            const { action, nama, konfirmasi } = req.body;
             if (action === 'buat') await simpan('backup', req.user.username || req.user.email);
-            else if (!file || !fs.existsSync(file)) return res.status(404).send('File tidak ada');
-            else if (action === 'unduh') return res.download(file);
-            else if (action === 'hapus') fs.unlinkSync(file);
-            else if (action === 'pulihkan') {
-                if (konfirmasi !== 'PULIHKAN')
-                    return res.status(400).send('Ketik PULIHKAN untuk memulihkan');
-                await pulihkan(JSON.parse(fs.readFileSync(file)), req.user.username || req.user.email);
+            else {
+                const file = aman(String(nama)) && (await Backup.findOne({ nama: String(nama) }));
+                if (!file) return res.status(404).send('File tidak ada');
+                const isi = () => zlib.gunzipSync(file.data);
+                if (action === 'unduh') return res.attachment(file.nama).send(isi());
+                if (action === 'hapus') await Backup.deleteOne({ _id: file._id });
+                else if (action === 'pulihkan') {
+                    if (konfirmasi !== 'PULIHKAN')
+                        return res.status(400).send('Ketik PULIHKAN untuk memulihkan');
+                    await pulihkan(JSON.parse(isi()), req.user.username || req.user.email);
+                }
             }
             res.redirect('/backup');
         }),
@@ -123,7 +100,7 @@ module.exports = (router, wrap) => {
 
     router.post(
         '/backup/unggah',
-        express.text({ limit: '20mb' }),
+        express.text({ limit: '4mb' }),
         wrap(async (req, res) => {
             try {
                 await pulihkan(JSON.parse(req.body), req.user.username || req.user.email);

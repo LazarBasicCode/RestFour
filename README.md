@@ -145,7 +145,7 @@ Dokumentasi tiap endpoint tersedia setelah login di `/downloader`, `/ai`, `/tool
 ├── routes/             # api, users, beranda, admin
 ├── views/              # template EJS
 │   └── layouts/        # potongan tampilan bersama
-├── assets/             # CSS, JS, gambar
+├── public/             # CSS, JS, gambar
 ├── lib/                # auth, csrf, gate (limit & status endpoint), email, scraper
 ├── MongoDB/            # koneksi, skema, fungsi data
 ├── docs/               # gambar animasi untuk README
@@ -180,12 +180,12 @@ Seluruh aplikasi memakai desain yang seragam tanpa framework tambahan: halaman p
 File terkait:
 
 ```
-assets/css/fx.css        # desain halaman publik (loader, skeleton, ripple, tema gelap)
-assets/js/fx.js          # logika halaman publik (background kursor, klik, validasi form)
-assets/js/theme.js       # tema terang/gelap bersama semua halaman
-assets/css/glass.css     # lapisan liquid glass untuk halaman dalam
-assets/js/glass.js       # skeleton, gestur, ripple, transisi untuk halaman dalam
-assets/img/dash-bg.jpg   # gambar latar panel sapaan dashboard
+public/css/fx.css        # desain halaman publik (loader, skeleton, ripple, tema gelap)
+public/js/fx.js          # logika halaman publik (background kursor, klik, validasi form)
+public/js/theme.js       # tema terang/gelap bersama semua halaman
+public/css/glass.css     # lapisan liquid glass untuk halaman dalam
+public/js/glass.js       # skeleton, gestur, ripple, transisi untuk halaman dalam
+public/img/dash-bg.jpg   # gambar latar panel sapaan dashboard
 views/home.ejs           # beranda
 views/login.ejs          # halaman masuk
 views/signup.ejs         # halaman daftar
@@ -221,7 +221,7 @@ Image Docker sudah menyertakan `HEALTHCHECK` yang memanggil `/health`.
 
 ## Kredit
 
-Daftar kredit dan ucapan terima kasih ada di [thanksfor.txt](thanksfor.txt).
+Proyek ini dikembangkan dari karya [Zeeoneofc](https://github.com/zeeoneofficial). Terima kasih juga kepada Zahir, Eka, Loli Killer, Rynz, Creative Team, dan Danzzcoding.
 
 Lisensi: ISC.
 

@@ -1,4 +1,4 @@
-const { User, Endpoint, Usage, Log } = require('../MongoDB/schema');
+const { User, Endpoint, Usage, Log, Backup } = require('../MongoDB/schema');
 const { hashPassword, generateApikey } = require('../lib/functions');
 
 const list = () =>
@@ -148,7 +148,6 @@ module.exports = (router) => {
         wrap(async (req, res) => {
             const q = String(req.query.q || '').toLowerCase(),
                 ada = (t) => String(t).toLowerCase().includes(q);
-            const fs = require('fs');
             res.render('admin/cari', {
                 layout: false,
                 csrf: req.session.csrf,
@@ -160,7 +159,8 @@ module.exports = (router) => {
                     Endpoint: list()
                         .filter(ada)
                         .map((p) => [p, '/endpoint']),
-                    Backup: (fs.existsSync('backups') ? fs.readdirSync('backups') : [])
+                    Backup: (await Backup.find({}, 'nama').lean())
+                        .map((b) => b.nama)
                         .filter(ada)
                         .map((n) => [n, '/backup']),
                 },
