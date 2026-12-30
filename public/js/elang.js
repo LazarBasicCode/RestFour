@@ -3,15 +3,16 @@
 const boot=()=>{
 const css=document.createElement('style');css.textContent=".ea{position:absolute;left:0;top:0;width:0;height:0;will-change:transform}\n.sp{position:absolute;image-rendering:pixelated;pointer-events:auto;cursor:grab;touch-action:none;filter:drop-shadow(2px 3px 0 #0003)}.sp:active{cursor:grabbing}\n.pk{position:absolute;opacity:0;pointer-events:none}\n\n.env{position:absolute;display:none;top:-30px;width:14px;height:9px;border:2px solid #261414;background:linear-gradient(135deg,transparent 46%,#261414 46% 56%,transparent 56%),linear-gradient(225deg,transparent 46%,#261414 46% 56%,transparent 56%),#fff;pointer-events:none}\n\n/* bubble ngomong gaya pixel */\n.b{--bg:#fff;--fg:#10131c;--bd:#261414;--pl:8px;position:absolute;left:0;top:0;width:max-content;max-width:250px;z-index:3;pointer-events:none;opacity:0;transition:opacity .16s;filter:drop-shadow(2px 3px 0 #0003);font:700 12px/1.25 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.2px}\n.b.on{opacity:1}\n.b .u{position:relative;display:block}\n.b .i{position:relative;display:block;padding:4px 8px 4px var(--pl);background:var(--bg);color:var(--fg);white-space:normal;box-shadow:0 -2px 0 0 var(--bd),0 2px 0 0 var(--bd),-2px 0 0 0 var(--bd),2px 0 0 0 var(--bd)}\n.b .t{position:absolute;left:var(--pl);right:8px;top:4px}\n.b .g{visibility:hidden}\n.b .u::before,.b .u::after{content:'';position:absolute;top:100%;left:calc(50% + var(--tx,0px) - 6px);width:12px;height:8px;background:var(--bd);clip-path:polygon(0 0,12px 0,12px 2px,10px 2px,10px 4px,8px 4px,8px 6px,7px 6px,7px 8px,5px 8px,5px 6px,4px 6px,4px 4px,2px 4px,2px 2px,0 2px)}\n.b .u::after{left:calc(50% + var(--tx,0px) - 4px);width:8px;height:4px;background:var(--bg);clip-path:polygon(0 0,8px 0,8px 2px,6px 2px,6px 4px,2px 4px,2px 2px,0 2px)}\n.b.ex{--bg:#fff3b8}.b.ex .i{animation:shk .12s 4;font-size:13px}\n.b.q{--bg:#e6efff}\n.b.lv{--bg:#ffe2ec;--fg:#8f1f48}\n.b.sd{--bg:#e6e6ee;--fg:#555a6b}\n.b.zz{--bg:#dbe6ff;--fg:#43517d;font-style:italic}.b.zz .u{animation:bob 1.6s ease-in-out infinite}\n.b.al{--bg:#ffe3e0;--fg:#9b1409;--pl:24px}.b.wa{--bg:#fff1c7;--fg:#764700;--pl:24px}.b.ok{--bg:#d9f5e1;--fg:#0a6a2a;--pl:24px}\n.b.al .i::before,.b.wa .i::before,.b.ok .i::before{content:'!';position:absolute;left:5px;top:50%;margin-top:-7px;width:14px;height:14px;line-height:14px;text-align:center;font-size:11px;color:#fff;background:#d92d20;box-shadow:0 -2px 0 0 #7a1710,0 2px 0 0 #7a1710,-2px 0 0 0 #7a1710,2px 0 0 0 #7a1710}\n.b.wa .i::before{background:#e69a00;box-shadow:0 -2px 0 0 #7a4b00,0 2px 0 0 #7a4b00,-2px 0 0 0 #7a4b00,2px 0 0 0 #7a4b00}\n.b.ok .i::before{content:'\\2713';background:#1d9a48;box-shadow:0 -2px 0 0 #0c5a26,0 2px 0 0 #0c5a26,-2px 0 0 0 #0c5a26,2px 0 0 0 #0c5a26}\n@keyframes shk{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}\n@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}\n@media (prefers-reduced-motion:reduce){.b .i,.b .u{animation:none!important}}\n"+`
 #elang{position:fixed;inset:0;z-index:2147483000;pointer-events:none;user-select:none}
-#elang.off>:not(.tg){display:none}
+#elang.off>*{display:none}
+#elang-ui{position:fixed;left:8px;bottom:8px;z-index:2147483001;display:flex;gap:6px}
 #elang .b.link{pointer-events:auto;cursor:pointer}
-#elang .tg{position:absolute;left:8px;bottom:8px;pointer-events:auto;width:30px;height:30px;border-radius:50%;border:1px solid #8886;background:#fff;cursor:pointer;font-size:15px;opacity:.7}
-#elang .tg:hover,#elang .tg:focus-visible{opacity:1}
+#elang-ui .tg{width:30px;height:30px;border-radius:50%;border:1px solid #8886;background:#fff;cursor:pointer;font-size:15px;opacity:.7}
+#elang-ui .tg:hover,#elang-ui .tg:focus-visible{opacity:1}
 .dash-panel .dash-welcome-brand,.dash-panel .dash-welcome-title,.dash-panel .dash-welcome-sub{display:block;width:fit-content}`;
 document.head.append(css);
 
-const P=document.createElement('div');P.id='elang';document.body.append(P);const L=P;
-const PERCH='[data-perch],.dash-welcome-brand,.dash-welcome-title,.dash-welcome-sub,.dash-welcome-clock-time,.dash-panel-divider,.stat-hero-card,.stat-card,.table-card,.filter-card,h1,h2';
+const dash=!!document.querySelector('.dash-panel');const P=document.createElement('div');P.id='elang';if(dash)P.style.inset='auto';document.body.append(P);const L=P;
+const PERCH='[data-perch],.dash-welcome-brand,.dash-welcome-title,.dash-welcome-sub,.dash-welcome-clock-time,.dash-panel-divider,.stat-hero-card,.stat-card,.table-card,.filter-card,h1,h2,tr';
 const busy=t=>t.closest&&t.closest('a,button,input,select,textarea,label,code,table,[role=button],.sp,.b');
 const S=2,PX=30,rnd=(a,b)=>a+Math.random()*(b-a),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),ch=a=>a[Math.random()*a.length|0];
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -22,10 +23,13 @@ const FISH='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAKCAYAAAC9vt6cAA
 let mx=-999,my=-999,hov=false,ms=0,mts=0,fish=null,chaseT=rnd(20,40);
 document.documentElement.addEventListener('pointermove',ev=>{const r=P.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top,n=performance.now();if(mts){const d=(n-mts)/1000;if(d>0)ms=Math.hypot(x-mx,y-my)/d}mx=x;my=y;mts=n;hov=true});
 document.documentElement.addEventListener('pointerleave',()=>{hov=false;ms=0});
-document.documentElement.addEventListener('pointerdown',ev=>{if(busy(ev.target)||!ev.target.closest('.dash-panel'))return;const r=P.getBoundingClientRect();dropFood(ev.clientX-r.left,ev.clientY-r.top)});
+document.documentElement.addEventListener('pointerdown',ev=>{if(busy(ev.target)||(dash?!ev.target.closest('.dash-panel'):!ev.shiftKey))return;const r=P.getBoundingClientRect();dropFood(ev.clientX-r.left,ev.clientY-r.top)});
 let _pc=null,_pt=0;
 function perches(){const n=performance.now();if(!_pc||n-_pt>350){_pc=perchesRaw();_pt=n}return _pc}
-function perchesRaw(){const W=innerWidth,H=innerHeight,o=[];document.querySelectorAll(PERCH).forEach(el=>{const b=el.getBoundingClientRect();if(b.width<30||b.top<60||b.top>H-20||b.right<40||b.left>W-40||getComputedStyle(el).visibility=='hidden')return;let x1=Math.max(40,b.left+22),x2=Math.min(W-40,b.right-22);if(x2<x1)x1=x2=(x1+x2)/2;o.push({x1,x2,y:b.top+2,el})});o.push({x1:40,x2:W-40,y:H-2});return o}
+function perchesRaw(){const r=P.getBoundingClientRect(),W=P.clientWidth,H=P.clientHeight,o=[],root=dash?document.querySelector('.dash-panel'):document;
+if(dash&&root){const b=root.getBoundingClientRect();o.push({x1:Math.max(40,b.left-r.left+30),x2:Math.min(W-40,b.right-r.left-30),y:b.top-r.top+2,el:root})}
+if(root)root.querySelectorAll(PERCH).forEach(el=>{const b=el.getBoundingClientRect();if(b.width<30||b.height<2)return;if(!dash&&(b.top<60||b.top>innerHeight-20))return;if(getComputedStyle(el).visibility=='hidden')return;let x1=Math.max(40,b.left-r.left+22),x2=Math.min(W-40,b.right-r.left-22);if(x2<x1)x1=x2=(x1+x2)/2;o.push({x1,x2,y:b.top-r.top+2,el})});
+o.push({x1:40,x2:W-40,y:H-2});return o}
 function setSp(e,s,key){if(e.key===key)return;e.key=key;const i=e.img,S=s.k||2;i.src=s.s;i.style.width=s.w*S+'px';i.style.height=s.h*S+'px';i.style.left=-s.ax*S+'px';i.style.top=-s.ay*S+'px';i.style.transformOrigin=s.ax*S+'px '+s.ay*S+'px'}
 const E=[0,1].map(i=>{const el=document.createElement('div');el.className='ea';const img=new Image();img.className='sp';img.draggable=false;el.append(img);const bb=document.createElement('span');bb.className='b';bb.innerHTML='<span class="u"><span class="i"><span class="t"></span><span class="g"></span></span></span>';const nv=document.createElement('span');nv.className='env';el.append(nv);L.append(el);L.append(bb);
 const e={el,img,nv,b:bb,bw:0,bh2:24,bo:59,bmp:0,bx:0,by:0,idx:i,key:'',x:0,y:0,vx:0,vy:0,dir:i?-1:1,rot:0,av:0,state:'perch',wait:rnd(2,5),fp:i*2,tg:null,px:0,py:0,pvx:0,pvy:0,lx:0,ly:0,moved:0,init:0,ft:0,lk:0,lt:0,lw:rnd(.5,2.5),qs:0,bl:0,bn:rnd(1,4),pet:0,ht:0,cd:0,zt:0,shut:0,sleeping:false,sleepT:rnd(8,30)+i*12,sleepD:0,talk:0,tk:rnd(6,14),ws:0,chs:0,flee:0,sq:null,prT:rnd(6,16)+i*5,snT:rnd(10,25)+i*7,ywT:rnd(8,20)+i*6,pre:0,sz:0,yw:0,sk:0,pk:0,brag:0,carry:0};
@@ -57,8 +61,14 @@ function dropFood(x,y){if(fish)return;const W=P.clientWidth,H=P.clientHeight;x=c
 fish={x,y,vy:0,landed:0,age:0,by:null,img:spr(FISH,32,20,x-16,y-20)};
 E.forEach(e=>{if(e.state!='drag'){goFish(e);say(e,'Ikan!')}})}
 function startTalk(e,o){e.talk=o.talk=3;say(e,ch(['Kiik!','Kyaa~','Kek kek']));sayLater(o,ch(['Kyaa!','Kiik?','Kek!']),.9);e.tk=rnd(12,30)}
+function fishSurf(f){let b=null,bs=1e9;for(const p of perches()){if(p.y<f.y-2)continue;const dx=f.x<p.x1?p.x1-f.x:f.x>p.x2?f.x-p.x2:0,sc=dx*3+(p.y-f.y)*.3;if(sc<bs){bs=sc;b=p}}return b}
+function fishStep(dt,H){const f=fish,r=P.getBoundingClientRect();
+ if(f.on){if(!f.on.isConnected){f.on=null;f.landed=0;f.vy=0}else{const b=f.on.getBoundingClientRect(),y=b.top-r.top+2;if(y<20||y>H){f.on=null;f.landed=0;f.vy=0;f.y=y<20?30:H-3}else{f.x=b.left-r.left+f.off;f.y=y}}}
+ else if(f.landed&&f.g)f.y=H-2;
+ if(!f.landed){f.vy+=900*dt;f.y+=f.vy*dt;const s=fishSurf(f);if(!s||f.y>=s.y){const p=s||{x1:40,x2:P.clientWidth-40,y:H-2};f.y=p.y;f.x=cl(f.x,p.x1,p.x2);f.landed=1;f.vy=0;f.on=p.el||null;f.g=!p.el;if(p.el)f.off=f.x-(p.el.getBoundingClientRect().left-r.left)}}
+ f.age+=dt;f.img.style.left=f.x-16+'px';f.img.style.top=f.y-20+'px';if(f.age>90){f.img.remove();fish=null}}
 function physics(dt){const H=P.clientHeight;if(hov&&performance.now()-mts>350)mIdle+=dt;else if(!hov)mIdle=0;if(hc)hcT+=dt;
-if(fish){if(!fish.landed){fish.vy+=900*dt;fish.y+=fish.vy*dt;if(fish.y>=H-6){fish.y=H-6;fish.landed=1}}fish.age+=dt;fish.img.style.left=fish.x-16+'px';fish.img.style.top=fish.y-20+'px';if(fish.age>40){fish.img.remove();fish=null}}
+if(fish)fishStep(dt,H);
 chaseT-=dt;if(chaseT<=0&&!RM){chaseT=rnd(25,50);const c=ch(E),p=other(c),ok=q=>q.state!='drag'&&!q.sleeping&&!(q.tg&&q.tg.food);
  if(ok(c)&&ok(p)){c.state='fly';c.lk=c.lt=0;c.chs=5;c.tg={follow:p,perch:0};c.vy=-150;say(c,'Kejar!');p.state='fly';p.lk=p.lt=0;p.flee=5;p.tg=roam();p.vy=-180;say(p,'!!')}}}
 function look(e,dt,auto){
@@ -175,7 +185,7 @@ function smart(e,o,dC){
  if(hov&&mIdle>5&&dC>150){mIdle=-8;let b=null,bd=1e9;for(const p of perches()){const x=cl(mx,p.x1,p.x2),d=Math.hypot(x-mx,p.y-my);if(d<bd){bd=d;b={x,y:p.y,perch:1}}}
    if(b&&Math.hypot(b.x-e.x,b.y-e.y)>60){cmd(e,b);e.cd=10;say(e,ch(['Penasaran~','Apa tuh?','Hmm?']));return true}}
  return false}
-document.documentElement.addEventListener('dblclick',ev=>{if(busy(ev.target)||!ev.target.closest('.dash-panel'))return;const r=P.getBoundingClientRect(),W=P.clientWidth,H=P.clientHeight,cx=cl(ev.clientX-r.left,100,W-100),cy=cl(ev.clientY-r.top,110,H*.8);
+document.documentElement.addEventListener('dblclick',ev=>{if(busy(ev.target)||(dash&&!ev.target.closest('.dash-panel')))return;const r=P.getBoundingClientRect(),W=P.clientWidth,H=P.clientHeight,cx=cl(ev.clientX-r.left,100,W-100),cy=cl(ev.clientY-r.top,110,H*.8);
  if(fish&&fish.age<2){fish.img.remove();fish=null}
  let i=0;E.forEach(e=>{if(e.state=='drag')return;cmd(e,{orbit:{cx,cy,rx:80,ry:34,a:i*Math.PI,turn:0,total:Math.PI*2.2},x:cx,y:cy,perch:0},-160);say(e,i?'Wiii!':'Wiii~');i++})});
 function frenzy(){const c=document.querySelector('.hero-warning')||document.body,r=P.getBoundingClientRect(),b=c.getBoundingClientRect(),cx=cl(b.left-r.left+b.width/2,100,P.clientWidth-100),cy=Math.max(130,b.top-r.top-70);
@@ -186,11 +196,13 @@ function notify(msg,ty){ty=ty||'al';const c=E.filter(e=>e.state!='drag');if(!c.l
  cmd(e,{x:tx,y,perch:0,mail:{msg,ty,arr:0,t:0}},-180);e.carry=1;const o=other(e);if(o.state=='perch'&&!o.sleeping)sayLater(o,ch(['Ada apa?','Surat!']),1)}
 let last=performance.now();
 /* hinggap ikut elemen saat halaman di-scroll */
-function stick(e){if(e.state!='perch'){e.on=null;return}
- if(!e.on){const p=perches().find(q=>q.el&&Math.abs(q.y-e.y)<4&&e.x>=q.x1-8&&e.x<=q.x2+8);if(!p)return;e.on=p.el;e.off=e.x-p.el.getBoundingClientRect().left}
- const b=e.on.getBoundingClientRect();if(!b.width||b.top<40||b.top>innerHeight){e.on=null;cmd(e,pick(e));return}e.x=b.left+e.off;e.y=b.top+2}
+function stick(e){if(e.state!='perch'){e.on=null;return}const r=P.getBoundingClientRect();
+ if(!e.on){const p=perches().find(q=>q.el&&Math.abs(q.y-e.y)<4&&e.x>=q.x1-8&&e.x<=q.x2+8);if(!p)return;e.on=p.el;e.off=e.x-(p.el.getBoundingClientRect().left-r.left)}
+ if(!e.on.isConnected){e.on=null;cmd(e,pick(e));return}
+ const b=e.on.getBoundingClientRect(),y=b.top-r.top+2;if(!b.width||y<20||y>P.clientHeight+10){e.on=null;cmd(e,pick(e));return}e.x=b.left-r.left+e.off;e.y=y}
+let boxK='';function layout(){if(!dash)return;const pn=document.querySelector('.dash-panel');if(!pn)return;const b=pn.getBoundingClientRect(),k=Math.round(b.width)+'x'+Math.round(b.height);if(k!=boxK){boxK=k;_pc=null}const st=P.style;st.left=b.left+'px';st.top=(b.top-70)+'px';st.width=b.width+'px';st.height=(b.height+70)+'px'}
 addEventListener('scroll',()=>{_pc=null},{passive:true,capture:true});
-(function loop(n){const dt=Math.min(.05,(n-last)/1000)||.016;last=n;physics(dt);E.forEach(e=>{stick(e);step(e,dt,n/1000)});requestAnimationFrame(loop)})(last);
+(function loop(n){const dt=Math.min(.05,(n-last)/1000)||.016;last=n;layout();physics(dt);E.forEach(e=>{stick(e);step(e,dt,n/1000)});requestAnimationFrame(loop)})(last);
 onresize=()=>{_pc=null;E.forEach(e=>{if(e.state=='perch'&&!RM){e.state='fly';e.tg=pick(e)}})};
 
 /* ===== notifikasi ===== */
@@ -201,7 +213,9 @@ setInterval(()=>{if(!queue.length||document.hidden||P.classList.contains('off')|
  E.forEach(e=>{if(e.tg&&e.tg.mail){e.b.dataset.url=q.url||'';e.b.dataset.msg=q.msg}})},400);
 E.forEach(e=>new MutationObserver(()=>{const b=e.b,ok=!!b.dataset.url&&b.classList.contains('on')&&b.querySelector('.g').textContent==b.dataset.msg;if(b.classList.contains('link')!=ok)b.classList.toggle('link',ok)}).observe(e.b,{subtree:true,childList:true,attributes:true,attributeFilter:['class']}));
 E.forEach(e=>e.b.addEventListener('click',()=>{if(e.b.classList.contains('link'))location.href=e.b.dataset.url}));
-const tg=document.createElement('button');tg.className='tg';tg.type='button';tg.textContent='🦅';tg.title='Tampilkan/sembunyikan elang';tg.setAttribute('aria-label',tg.title);P.append(tg);
+const tg=document.createElement('button');tg.className='tg';tg.type='button';tg.textContent='🦅';tg.title='Tampilkan/sembunyikan elang';tg.setAttribute('aria-label',tg.title);const UI=document.createElement('div');UI.id='elang-ui';document.body.append(UI);
+const fb=document.createElement('button');fb.className='tg';fb.type='button';fb.textContent='🐟';fb.title='Kasih ikan (atau Shift+klik)';fb.setAttribute('aria-label','Kasih ikan');fb.onclick=()=>{if(!P.classList.contains('off'))dropFood(rnd(80,Math.max(100,P.clientWidth-80)),90)};
+UI.append(tg,fb);
 const store=(s,k,v)=>{try{return v===undefined?s.getItem(k):s.setItem(k,v)}catch(_){return null}};
 if(store(localStorage,'elang-off')=='1')P.classList.add('off');
 tg.onclick=()=>store(localStorage,'elang-off',P.classList.toggle('off')?'1':'0');
