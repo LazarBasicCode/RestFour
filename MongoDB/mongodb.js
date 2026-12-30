@@ -26,6 +26,12 @@ function ciri() {
         adaPersen: u.includes('%'),
         masihContoh: /PASSWORD_BARU|db_password|USER:PASSWORD/.test(u),
         panjang: u.length,
+        karakterTersembunyi: /[^\x20-\x7e]/.test(u),
+        simbolDiPassword: /[^A-Za-z0-9]/.test((u.match(/\/\/[^:]*:(.*)@/) || [])[1] || ''),
+        alamatClusterBenar: /@cluster0\.csjyaht\.mongodb\.net(\/|\?|$)/.test(u),
+        akhiranBenar: /\/restapi\?retryWrites=true&w=majority$/.test(u),
+        versiNode: process.version,
+        pesan: module.exports.pesan,
     };
 }
 module.exports.ciri = ciri;
@@ -46,6 +52,11 @@ async function connectMongoDb() {
             return;
         } catch (e) {
             module.exports.alasan = jenis(e);
+            // pesan asli, dengan alamat dan password disamarkan
+            const sandi = (MONGO_DB_URI.match(/\/\/[^:]*:([^@]*)@/) || [])[1];
+            let pesan = String(e.message).replace(/mongodb(\+srv)?:\/\/\S+/gi, '[alamat]');
+            if (sandi) pesan = pesan.split(sandi).join('[rahasia]');
+            module.exports.pesan = pesan.slice(0, 150);
             console.error('Gagal konek MongoDB, coba lagi 5 detik:', e.message);
             await sleep(5000);
         }
