@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   var d = document, root = d.documentElement;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = root.classList.contains('lite') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
   var T0 = window.__gxT0 || Date.now();
 
@@ -243,7 +243,7 @@
     if (a.pathname === location.pathname && a.search === location.search) return;
     e.preventDefault();
     bar.classList.remove('is-done'); bar.style.transition = 'transform 1.2s cubic-bezier(.22,1,.36,1)'; bar.style.transform = 'scaleX(.85)';
-    root.classList.add('gx-leaving');
+    if (!reduce) root.classList.add('gx-leaving');
     setTimeout(function () { location.href = a.href; }, reduce ? 0 : 230);
   });
 

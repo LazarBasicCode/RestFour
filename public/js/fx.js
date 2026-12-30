@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var d = document, root = d.documentElement, body = d.body;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = root.classList.contains('lite') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   root.classList.remove('no-js');
   try { sessionStorage.removeItem('fxEnter'); } catch (e) {} // login gagal/kembali: bersihkan sisa transisi
 
@@ -42,7 +42,7 @@
     setTimeout(function () { body.classList.add('is-ready'); d.dispatchEvent(new Event('fx:ready')); }, reduce ? 0 : 750);
   }
   function whenLoaded() {
-    var wait = Math.max(0, 900 - (Date.now() - started));
+    var wait = reduce ? 0 : Math.max(0, 900 - (Date.now() - started));
     setTimeout(finish, wait);
   }
   if (d.readyState === 'complete') whenLoaded(); else window.addEventListener('load', whenLoaded);

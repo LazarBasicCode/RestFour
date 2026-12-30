@@ -1,0 +1,103 @@
+/* ==========================================================
+   lite.css — mode ringan untuk HP / perangkat lemah
+   Aktif hanya bila <html class="lite"> (diatur oleh js/theme.js).
+   Dimuat PALING AKHIR (setelah fx.css / glass.css) dan memakai
+   !important supaya menimpa efek lama tanpa mengubah file itu.
+   Tampilan desktop tidak terpengaruh sama sekali.
+   Paksa hidup: ?lite=1   ·   Paksa mati: ?lite=0
+   ========================================================== */
+
+/* ---------- 1. Matikan blur kaca (paling mahal di GPU HP) ---------- */
+html.lite *,
+html.lite *::before,
+html.lite *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* ---------- 2. Matikan SEMUA animasi & transisi ---------- */
+/* Animasi "masuk" tetap berakhir di keadaan akhirnya, jadi konten tampil utuh. */
+html.lite *,
+html.lite *::before,
+html.lite *::after {
+  animation-duration: .001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+/* ...kecuali spinner loading, supaya pengguna tahu halaman sedang bekerja */
+html.lite .fx-loader:not(.is-done) .fx-loader__mark i:nth-child(1) { animation: fx-spin 1s linear infinite !important; }
+html.lite .fx-loader:not(.is-done) .fx-loader__mark i:nth-child(2) { animation: fx-spin .75s linear infinite reverse !important; }
+html.lite .btn .btn__spin { animation: fx-spin .7s linear infinite !important; }
+html.lite #gx-enter .gx-mark i:nth-child(1) { animation: gxSpin 1s linear infinite !important; }
+html.lite #gx-enter .gx-mark i:nth-child(2) { animation: gxSpin .75s linear infinite reverse !important; }
+
+/* transisi antar-halaman bawaan browser (@view-transition) */
+html.lite::view-transition-group(*),
+html.lite::view-transition-old(*),
+html.lite::view-transition-new(*) { animation: none !important; }
+
+/* ---------- 3. Dekorasi latar: buang ---------- */
+html.lite #fxCanvas,
+html.lite .fx-blob,
+html.lite .gx-dp-lens,
+html.lite .gx-dp-spot,
+html.lite .gx-dp-orb,
+html.lite .dash-stars-rot,
+html.lite .gx-pill { display: none !important; }
+
+/* latar bercahaya layar penuh di halaman dalam: tetap ada, tapi statis & tanpa blur */
+html.lite body::before {
+  inset: 0 !important;
+  filter: none !important;
+  animation: none !important;
+  will-change: auto !important;
+}
+
+/* gambar panel dashboard: diam di tempat (tanpa parallax) */
+html.lite .gx-dp-img { transform: none !important; will-change: auto !important; inset: 0 !important; }
+
+/* efek kilau/tilt/hover yang tidak ada gunanya di layar sentuh */
+html.lite .gx-glass::after,
+html.lite .card::after,
+html.lite .cat::after { display: none !important; }
+html.lite .stat-card,
+html.lite .stat-card:hover,
+html.lite .stat-card:active { transform: none !important; will-change: auto !important; }
+html.lite [data-tilt] { transform: none !important; }
+
+/* ---------- 4. Tanpa filter blur ---------- */
+html.lite .reveal { opacity: 1 !important; filter: none !important; transform: none !important; will-change: auto !important; }
+html.lite .modal-card,
+html.lite .modal-card.is-active { filter: none !important; }
+html.lite.gx-leaving .app-main { opacity: 1 !important; transform: none !important; filter: none !important; }
+
+/* ---------- 5. Permukaan kaca → solid ----------
+   Tanpa backdrop-filter, kaca transparan membuat teks di belakangnya tembus.
+   Jadi diganti latar solid dengan warna kartu yang sama. */
+html.lite :is(.app-sidebar, .header-capsule, .stat-card, .filter-card, .header-profile-panel,
+              .dropdown-panel, .notif-panel, .table-card, .card, .dash-card, .modal-card) {
+  background-color: var(--card, var(--paper, #fff)) !important;
+  background-image: none !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .14) !important;
+}
+html.lite .dash-panel .stat-hero-card {
+  background: color-mix(in srgb, var(--gx-blue, #3563ff) 16%, var(--card, #fff)) !important;
+  box-shadow: none !important;
+}
+html.lite .modal-backdrop { background: rgba(8, 10, 24, .6) !important; }
+
+/* halaman publik (beranda / login / daftar) memakai variabel --glass */
+html.lite,
+html.lite[data-theme="dark"] {
+  --glass: var(--paper);
+  --glass-edge: transparent;
+}
+html.lite .card,
+html.lite .cat,
+html.lite .theme-btn { box-shadow: 0 1px 3px rgba(0, 0, 0, .12) !important; }
+
+/* ---------- 6. Splash / skeleton: jangan menghalangi ---------- */
+html.lite .fx-topbar { display: none !important; }

@@ -27,6 +27,7 @@
 
     if (
         !('IntersectionObserver' in window) ||
+        document.documentElement.classList.contains('lite') ||
         (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
     ) {
         semuaHighlight().forEach((h) => h.classList.add('is-on'));

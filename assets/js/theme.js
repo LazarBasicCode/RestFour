@@ -7,7 +7,32 @@
 (function () {
   'use strict';
   var root = document.documentElement;
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Mode ringan (lite) ----------
+     Aktif otomatis di HP (layar sentuh + sisi terpendek <= 767px), mode Hemat Data,
+     atau RAM <= 2 GB. Mematikan blur kaca, canvas, ripple, dan animasi berat
+     (lihat css/lite.css). Paksa dari URL: ?lite=1 (hidup) / ?lite=0 (mati);
+     pilihan disimpan di localStorage.lite. */
+  var lite = (function () {
+    var q = /[?&]lite=([01])(?:&|#|$)/.exec(location.search);
+    if (q) { try { localStorage.setItem('lite', q[1]); } catch (e) {} }
+    var pref = null; try { pref = localStorage.getItem('lite'); } catch (e) {}
+    var on;
+    if (pref === '1') on = true;
+    else if (pref === '0') on = false;
+    else {
+      var coarse = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+      var small = Math.min(screen.width || 9999, screen.height || 9999) <= 767;
+      var conn = navigator.connection || {};
+      on = (coarse && small) || conn.saveData === true || (!!navigator.deviceMemory && navigator.deviceMemory <= 2);
+    }
+    if (on) root.classList.add('lite');
+    return on;
+  })();
+  window.fxLite = { on: lite, set: function (v) { try { localStorage.setItem('lite', v ? '1' : '0'); } catch (e) {} location.reload(); } };
+
+  // lite memakai jalur "reduce motion" yang sudah ada di semua skrip
+  var reduce = lite || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function stored() { try { return localStorage.getItem('theme'); } catch (e) { return null; } }
   function isDark() {
