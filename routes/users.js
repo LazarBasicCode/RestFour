@@ -18,6 +18,7 @@ const {
    notAuthenticated
 } = require('../lib/auth');
 const sendEmail = require('../lib/email');
+const { Log } = require('../MongoDB/schema');
 
 router.get('/login', notAuthenticated, (req, res) => {
    res.render('login', {
@@ -61,6 +62,7 @@ router.get('/activation/', async (req, res) => {
             res.redirect("/users/signup");
          } else {
             await addUser(username, email, password, apikey);
+            await Log.create({ text: `${username} baru daftar` }).catch(() => {});
             req.flash('success_msg', "Sign up successful. Please login to use our service.")
             res.redirect("/users/login");
          }

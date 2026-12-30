@@ -132,6 +132,10 @@ module.exports = (router) => {
                     Endpoint.updateOne({ path: endpoint.path }, { $set: changes }, { upsert: true }),
                 ),
             );
+            if (changed.length)
+                await Log.create({
+                    text: `Endpoint diubah (${changes.status || 'poin/akses'}): ${changed.length} item`,
+                });
             const items = current.map((endpoint) => Object.assign({}, endpoint, changes));
             if (json) return res.json({ items, updatedCount: changed.length });
             res.redirect('/endpoint');
@@ -141,6 +145,19 @@ module.exports = (router) => {
     router.get(
         '/notif',
         wrap(async (req, res) => res.json(await Log.find().sort({ at: -1 }).limit(5).lean())),
+    );
+
+    // Kabar untuk elang: log yang lebih baru dari ?sejak=
+    router.get(
+        '/notif/elang',
+        wrap(async (req, res) => {
+            const sekarang = new Date().toISOString();
+            const sejak = new Date(String(req.query.sejak || sekarang));
+            const data = Number.isNaN(sejak.getTime())
+                ? []
+                : await Log.find({ at: { $gt: sejak } }).sort({ at: -1 }).limit(10).lean();
+            res.json({ sekarang, data: data.reverse() });
+        }),
     );
 
     router.get(
