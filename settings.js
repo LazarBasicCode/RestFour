@@ -12,7 +12,13 @@ const need = (name) => {
 };
 
 global.creator = process.env.CREATOR || 'RestFour';
-global.MONGO_DB_URI = need('MONGO_DB_URI');
+// Bersihkan salah tempel yang umum: spasi/baris baru, tanda kutip, atau "MONGO_DB_URI=" ikut tersalin
+global.MONGO_DB_URI = need('MONGO_DB_URI')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .replace(/^MONGO_DB_URI\s*=\s*/, '')
+    .replace(/^["']|["']$/g, '')
+    .trim();
 global.ACTIVATION_TOKEN_SECRET = need('ACTIVATION_TOKEN_SECRET');
 global.SESSION_SECRET = need('SESSION_SECRET');
 global.your_email = process.env.EMAIL_USER || '';

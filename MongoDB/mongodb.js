@@ -15,6 +15,21 @@ function jenis(e) {
     return 'lainnya (' + ((e && e.name) || 'Error') + ')';
 }
 
+// Ciri-ciri alamat untuk diagnosa, TANPA menampilkan isinya
+function ciri() {
+    const u = MONGO_DB_URI;
+    return {
+        awalanBenar: /^mongodb(\+srv)?:\/\//.test(u),
+        jumlahAt: u.split('@').length - 1,
+        adaSpasiAtauEnter: /\s/.test(u),
+        adaKurungSiku: /[<>]/.test(u),
+        adaPersen: u.includes('%'),
+        masihContoh: /PASSWORD_BARU|db_password|USER:PASSWORD/.test(u),
+        panjang: u.length,
+    };
+}
+module.exports.ciri = ciri;
+
 async function connectMongoDb() {
     const db = mongoose.connection;
     db.on('error', (e) => console.error('MongoDB error:', e.message));

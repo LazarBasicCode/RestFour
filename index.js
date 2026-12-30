@@ -48,7 +48,7 @@ app.get('/health', async (req, res) => {
   for (let i = 0; i < 100 && db.readyState !== 1; i++) await new Promise((r) => setTimeout(r, 100));
   const dbUp = db.readyState === 1;
   const alasan = require('./MongoDB/mongodb').alasan;
-  res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down', ...(!dbUp && { alasan: alasan || 'masih menyambung' }), uptime: Math.round(process.uptime()) });
+  res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down', ...(!dbUp && { alasan: alasan || 'masih menyambung', ciri: require('./MongoDB/mongodb').ciri() }), uptime: Math.round(process.uptime()) });
 });
 
 // Reset limit harian, dipanggil Vercel Cron (lihat vercel.json)
