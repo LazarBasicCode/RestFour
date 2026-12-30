@@ -21,18 +21,10 @@ const isOwnerEmail = (email) => !!(global.ownerEmail && email === global.ownerEm
 module.exports.isOwnerEmail = isOwnerEmail
 
 async function limitAdd(apikey) {
-   let key = await User.findOne({
-      apikey: apikey
-   });
+   let key = await User.findOne({ apikey }).lean();
    if (!key || isOwnerEmail(key.email)) return;
-   let min = key.limit - 1;
-   User.updateOne({
-      apikey: apikey
-   }, {
-      limit: min
-   }, function (err, res) {
-      if (err) throw err;
-   })
+   // atomik: aman kalau ada banyak request bersamaan
+   await User.updateOne({ apikey }, { $inc: { limit: -1 } });
 }
 
 module.exports.limitAdd = limitAdd

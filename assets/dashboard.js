@@ -74,6 +74,28 @@
             }
         });
 
+        // Buat ulang API key (kalau key lama bocor). Key lama langsung tidak berlaku.
+        const tombolRegen = $('apikeyRegen');
+        if (tombolRegen) {
+            tombolRegen.addEventListener('click', async () => {
+                if (!window.confirm('Buat API key baru? Key lama akan langsung berhenti bekerja.')) return;
+                try {
+                    const r = await fetch('/beranda/apikey/regenerate', {
+                        method: 'POST',
+                        headers: { 'x-csrf': tombolRegen.dataset.csrf || '' },
+                    });
+                    const d = await r.json();
+                    if (!r.ok || !d.ok) throw new Error(d.message || 'Gagal membuat API key baru');
+                    nilai.dataset.key = d.apikey;
+                    if (terlihat) nilai.textContent = d.apikey;
+                    ikon(tombolRegen, 'check');
+                    setTimeout(() => ikon(tombolRegen, 'autorenew'), 1500);
+                } catch (e) {
+                    window.alert(e.message || 'Gagal menghubungi server');
+                }
+            });
+        }
+
         const tombolEdit = $('apikeyEdit');
         const boxEdit = $('apikeyEditBox');
         const inputEdit = $('apikeyInput');

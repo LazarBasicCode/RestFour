@@ -1,5 +1,5 @@
 const { User, Endpoint, Usage, Log } = require('../MongoDB/schema');
-const { getHashedPassword, randomText } = require('../lib/functions');
+const { hashPassword, generateApikey } = require('../lib/functions');
 
 const list = () =>
     require('./api')
@@ -21,13 +21,13 @@ module.exports = (router) => {
                 (vip && !['on', 'permanent', 'off'].includes(vip))
             )
                 return res.status(400).send('Data belum lengkap');
-            const apikey = String(req.body.apikey || randomText(10));
+            const apikey = String(req.body.apikey || generateApikey());
             if (await User.findOne({ $or: [{ username }, { email }, { apikey }] }))
                 return res.status(400).send('Username, email, atau API key sudah dipakai');
             await User.create({
                 username,
                 email,
-                password: getHashedPassword(password),
+                password: await hashPassword(password),
                 apikey,
                 defaultKey: apikey,
                 vipUntil: vipDate(vip),

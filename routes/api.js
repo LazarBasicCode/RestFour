@@ -8,6 +8,7 @@ const express = require('express');
 const axios = require('axios');
 const router = express.Router();
 const { limitAdd, isLimit, cekKey, checkLimit } = require('../MongoDB/function');
+const { apikeyFrom } = require('../lib/functions');
 
 const creator = global.creator;
 const UA =
@@ -40,7 +41,7 @@ function api(cat, name, path, params, handler) {
     });
     router.get(path, async (req, res, next) => {
         try {
-            const apikey = req.query.apikey;
+            const apikey = apikeyFrom(req);
             if (!apikey) return res.json(loghandler.noapikey);
             if (!(await cekKey(apikey)))
                 return res.status(403).send({
@@ -81,7 +82,7 @@ function api(cat, name, path, params, handler) {
 
 router.get('/cekapikey', async (req, res, next) => {
     try {
-        const apikey = req.query.apikey;
+        const apikey = apikeyFrom(req);
         if (!apikey) return res.json(loghandler.noapikey);
         if (!(await cekKey(apikey)))
             return res.status(403).send({

@@ -1,14 +1,15 @@
 {
-  "name": "my-rest-api",
+  "name": "restfour",
   "version": "1.0.0",
-  "description": "Rest api created by Zeeoneofc",
+  "description": "REST API dengan API key, limit harian, VIP, dan panel admin",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test test/*.test.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/zeeoneofficial/my-rest-api.git"
+    "url": "git+https://github.com/LazarBasicCode/RestFour.git"
   },
   "keywords": [
     "nodejs-restapi",
@@ -19,42 +20,37 @@
     "website",
     "apikey"
   ],
-  "author": "Zeeoneofc",
+  "author": "LazarBasicCode",
   "license": "ISC",
   "dependencies": {
-    "axios": "^0.21.1",
-    "btch-downloader": "^6.0.25",
-    "cfonts": "^2.9.1",
+    "axios": "^1.7.9",
+    "bcryptjs": "^2.4.3",
     "chalk": "^4.1.0",
     "cheerio": "^1.0.0",
     "compression": "^1.7.4",
     "connect-flash": "^0.1.1",
-    "cookie": "^0.5.0",
+    "connect-mongo": "^4.6.0",
     "cookie-parser": "^1.4.5",
     "cors": "^2.8.5",
-    "crypto": "^1.0.1",
+    "dotenv": "^16.4.7",
     "ejs": "^3.1.6",
     "express": "^4.17.1",
     "express-ejs-layouts": "^2.5.1",
     "express-rate-limit": "^5.3.0",
     "express-session": "^1.17.2",
-    "file-type": "^16.1.0",
-    "fluent-ffmpeg": "^2.1.2",
-    "form-data": "^3.0.0",
-    "jsonwebtoken": "^8.5.1",
-    "lodash": "^4.17.20",
-    "memorystore": "^1.6.6",
-    "mongodb": "^3.6.3",
+    "helmet": "^7.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^4.17.2",
     "mongoose": "^5.13.5",
-    "needle": "^2.6.0",
-    "node-fetch": "^2.6.1",
     "node-schedule": "^2.0.0",
     "nodemailer": "^6.6.3",
     "passport": "^0.4.1",
     "passport-local": "^1.0.0",
     "qs": "^6.11.0",
-    "request": "^2.88.2",
     "ssl-express-www": "^3.0.7"
   },
-  "homepage": "https://github.com/zeeoneofficial/my-rest-api#readme"
+  "homepage": "https://github.com/LazarBasicCode/RestFour#readme",
+  "engines": {
+    "node": ">=18"
+  }
 }
