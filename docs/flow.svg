@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="300" viewBox="0 0 1000 300" role="img" aria-label="Alur request: client, gerbang API key dan limit, endpoint, penyedia data, dan MongoDB">
+  <defs>
+    <linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a2a6c"/><stop offset="1" stop-color="#0f1a45"/></linearGradient>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5b8cff"/></marker>
+  </defs>
+  <rect width="1000" height="300" rx="20" fill="#0b1020"/>
+  <g font-family="'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif" text-anchor="middle">
+    <!-- jalur -->
+    <g fill="none" stroke="#5b8cff" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="6 6" marker-end="url(#ar)">
+      <path id="p1" d="M170 110H275"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/></path>
+      <path id="p2" d="M425 110H535"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/></path>
+      <path id="p3" d="M685 110H795"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/></path>
+      <path id="p4" d="M350 150V205"><animate attributeName="stroke-dashoffset" values="24;0" dur="1.2s" repeatCount="indefinite"/></path>
+    </g>
+    <!-- node -->
+    <g stroke="#5b8cff" stroke-opacity="0.6" fill="url(#n)">
+      <rect x="20"  y="70" width="150" height="80" rx="16"/>
+      <rect x="275" y="70" width="150" height="80" rx="16"/>
+      <rect x="535" y="70" width="150" height="80" rx="16"/>
+      <rect x="795" y="70" width="185" height="80" rx="16"/>
+      <rect x="275" y="205" width="150" height="70" rx="16"/>
+    </g>
+    <!-- denyut pada gerbang -->
+    <rect x="275" y="70" width="150" height="80" rx="16" fill="none" stroke="#4de1ff" stroke-width="2"><animate attributeName="stroke-opacity" values="0.2;1;0.2" dur="2.4s" repeatCount="indefinite"/></rect>
+    <g fill="#e6edff">
+      <text x="95"  y="105" font-size="20" font-weight="700">Client</text>
+      <text x="350" y="105" font-size="20" font-weight="700">Gerbang</text>
+      <text x="610" y="105" font-size="20" font-weight="700">Endpoint</text>
+      <text x="887" y="105" font-size="20" font-weight="700">Sumber data</text>
+      <text x="350" y="235" font-size="20" font-weight="700">MongoDB</text>
+    </g>
+    <g fill="#8da2e6" font-size="13">
+      <text x="95"  y="128">curl / app / bot</text>
+      <text x="350" y="128">apikey • limit • VIP</text>
+      <text x="610" y="128">/api/download/*</text>
+      <text x="887" y="128">scraper &amp; API pihak ketiga</text>
+      <text x="350" y="258">user • usage • sessions</text>
+    </g>
+    <g fill="#7f93d6" font-size="12">
+      <text x="222" y="98">x-api-key</text>
+      <text x="480" y="98">lolos</text>
+      <text x="740" y="98">proses</text>
+      <text x="318" y="182" text-anchor="end">cek</text>
+    </g>
+    <!-- paket bergerak -->
+    <g fill="#4de1ff">
+      <circle r="6" opacity="0"><animateMotion dur="3.6s" repeatCount="indefinite" path="M170 110H275"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.05;0.95;1" dur="3.6s" repeatCount="indefinite"/></circle>
+    </g>
+    <g fill="#7aa2ff">
+      <circle r="6" opacity="0"><animateMotion dur="3.6s" begin="0.9s" repeatCount="indefinite" path="M425 110H535"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.05;0.95;1" dur="3.6s" begin="0.9s" repeatCount="indefinite"/></circle>
+    </g>
+    <g fill="#ffb86b">
+      <circle r="6" opacity="0"><animateMotion dur="3.6s" begin="1.8s" repeatCount="indefinite" path="M685 110H795"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.05;0.95;1" dur="3.6s" begin="1.8s" repeatCount="indefinite"/></circle>
+    </g>
+    <g fill="#5df0a8">
+      <circle r="5" opacity="0"><animateMotion dur="3.6s" begin="0.45s" repeatCount="indefinite" path="M350 150V205"/><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.05;0.95;1" dur="3.6s" begin="0.45s" repeatCount="indefinite"/></circle>
+    </g>
+  </g>
+</svg>

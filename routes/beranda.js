@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const crypto = require('crypto');
 const { isAuthenticated, isOwnerUser } = require('../lib/auth');
-const { getHashedPassword } = require('../lib/functions');
+const { verifyPassword, hashPassword, generateApikey } = require('../lib/functions');
 const { User, Endpoint, Usage, Log } = require('../MongoDB/schema');
 
 const WIB_OFFSET = 7 * 60 * 60 * 1000;
@@ -232,13 +232,25 @@ router.post('/password', async (req, res, next) => {
         if (typeof lama !== 'string' || typeof baru !== 'string' || baru.length < 6) {
             return res.status(400).send('Password baru minimal 6 karakter');
         }
-        if (getHashedPassword(lama) !== req.user.password) {
+        if (!(await verifyPassword(lama, req.user.password)).ok) {
             return res.status(400).send('Password lama salah');
         }
 
-        await User.updateOne({ _id: req.user._id }, { password: getHashedPassword(baru) });
+        await User.updateOne({ _id: req.user._id }, { password: await hashPassword(baru) });
         await Log.create({ text: `${req.user.username} ubah password` });
         res.redirect('/beranda');
+    } catch (e) {
+        next(e);
+    }
+});
+
+// Buat ulang API key (mis. kalau key lama bocor). Tersedia untuk semua user.
+router.post('/apikey/regenerate', async (req, res, next) => {
+    try {
+        const newKey = generateApikey();
+        await User.updateOne({ _id: req.user._id }, { apikey: newKey });
+        await Log.create({ text: `${req.user.username} regenerate apikey` });
+        res.json({ ok: true, apikey: newKey });
     } catch (e) {
         next(e);
     }

@@ -1,42 +1,46 @@
-const fs = require('fs')
+// Semua konfigurasi sensitif dibaca dari environment variable (file .env, lihat .env.example).
+// JANGAN menaruh password atau secret di file ini.
+require('dotenv').config();
 
-global.creator = 'Bang Toib'// yourname
-global.MONGO_DB_URI = "mongodb://skyavent803:MhZcGscpSrEZsUeA@ac-hb4r7p9-shard-00-00.csjyaht.mongodb.net:27017,ac-hb4r7p9-shard-00-01.csjyaht.mongodb.net:27017,ac-hb4r7p9-shard-00-02.csjyaht.mongodb.net:27017/restapi?ssl=true&replicaSet=atlas-lzyf70-shard-0&authSource=admin&retryWrites=true&w=majority"
-global.MONGO_DB_URII = "mongodb+srv://skyavent803:MhZcGscpSrEZsUeA@cluster0.csjyaht.mongodb.net/restapi?retryWrites=true&w=majority" //database mongodb 
-global.ACTIVATION_TOKEN_SECRET = "-@Pqnap+@(/1jAPPnew/@10" //isi apa aja bebas
-global.your_email = "anjai@gmail.com" //email
-global.email_password = "123" //application password email
-global.limitCount = 10000 // limit harian user biasa
-global.limitVip = 50000 // limit harian VIP (belum dipakai)
-global.ownerEmail = "anjai@gmail.com" // email akun Owner (bisa buka menu Owner di /beranda)
-global.YUOR_PORT = 8000
+const need = (name) => {
+    const v = process.env[name];
+    if (!v) {
+        console.error(`Environment variable ${name} wajib diisi (lihat .env.example)`);
+        process.exit(1);
+    }
+    return v;
+};
+
+global.creator = process.env.CREATOR || 'RestFour';
+global.MONGO_DB_URI = need('MONGO_DB_URI');
+global.ACTIVATION_TOKEN_SECRET = need('ACTIVATION_TOKEN_SECRET');
+global.SESSION_SECRET = need('SESSION_SECRET');
+global.your_email = process.env.EMAIL_USER || '';
+global.email_password = process.env.EMAIL_PASS || '';
+global.limitCount = Number(process.env.LIMIT_COUNT) || 10000; // limit harian user biasa
+global.limitVip = Number(process.env.LIMIT_VIP) || 50000; // limit harian VIP (dipakai saat admin menambah user VIP)
+global.ownerEmail = process.env.OWNER_EMAIL || ''; // email akun Owner (bisa buka menu Owner di /beranda)
+global.YUOR_PORT = Number(process.env.PORT) || 8000;
 global.loghandler = {
-	noapikey:{
-		status: 403,
+    noapikey: {
+        status: 403,
         message: 'Input parameter apikey',
         creator: `${creator}`,
-        result: "error"
+        result: 'error',
     },
     error: {
         status: 503,
         message: 'Service Unavaible, Sedang dalam perbaikan',
-        creator: `${creator}`
+        creator: `${creator}`,
     },
     apikey: {
-    	status: 403,
-    	message: 'Forbiden, Invalid apikey',
-    	creator: `${creator}`
+        status: 403,
+        message: 'Forbiden, Invalid apikey',
+        creator: `${creator}`,
     },
     noturl: {
-    	status: 403,
-    	message: 'Forbiden, Invlid url, masukkan parameter url',
-    	creator: `${creator}`,
-    }
-}
-let file = require.resolve(__filename)
-fs.watchFile(file, () => {
-	fs.unwatchFile(file)
-	console.log(`Update'${__filename}'`)
-	delete require.cache[file]
-	require(file)
-})
+        status: 403,
+        message: 'Forbiden, Invlid url, masukkan parameter url',
+        creator: `${creator}`,
+    },
+};

@@ -10,8 +10,8 @@ var express = require('express'),
     expressLayout = require('express-ejs-layouts'),
     compression = require('compression'),
     session = require('express-session'),
+    helmet = require('helmet'),
     cookieParser = require('cookie-parser'),
-    MemoryStore = require('memorystore')(session),
     secure = require('ssl-express-www'),
     cors = require ("cors"),
     schedule = require('node-schedule');
@@ -24,10 +24,13 @@ const { isAuthenticated } = require('./lib/auth');
 const { connectMongoDb } = require('./MongoDB/mongodb');
 const { resetAllLimit, getApikey } = require('./MongoDB/function');
 var apirouter = require('./routes/api'),
-    mainrouter = require('./routes/main'),
     userrouter = require('./routes/users');
 connectMongoDb();
+require('mongoose').connection.once('open', () => require('./lib/gate').muat().catch(() => {}));
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+// CSP dimatikan karena view memakai skrip/gaya inline; header keamanan lain tetap aktif
+app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }));
 app.use(compression());
 
 const limiter = rateLimit({
@@ -60,13 +63,17 @@ app.use((req, res, next) => {
 });
 
 app.use(session({
-  secret: 'secret',  
-  resave: true,
-  saveUninitialized: true,
-  cookie: { maxAge: 86400000 },
-  store: new MemoryStore({
-    checkPeriod: 86400000
-  }),
+  secret: SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    maxAge: 86400000,
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: 'auto', // aktif otomatis di HTTPS (trust proxy sudah diset)
+  },
+  // Sesi disimpan di MongoDB: tidak hilang saat restart dan aman untuk banyak instance
+  store: require('./lib/sessionStore')(),
 }));
 
 app.use(express.urlencoded({ extended: true }));
@@ -79,17 +86,22 @@ require('./lib/config')(passport);
 
 app.use(flash());
 
+// CSRF global: semua request POST/PUT/PATCH/DELETE dari user yang login wajib membawa token sesi
+app.use(require('./lib/csrf'));
+
 app.use(function(req, res, next) {
   res.locals.success_msg = req.flash('success_msg');
   res.locals.error_msg = req.flash('error_msg');
   res.locals.error = req.flash('error');
   res.locals.user = req.user || null;
-  if (req.user) {
-    req.session.csrf = req.session.csrf || crypto.randomBytes(24).toString('hex');
-    res.locals.csrf = req.session.csrf;
-  }
   next();
 })
+
+// Health check untuk monitoring / load balancer
+app.get('/health', (req, res) => {
+  const dbUp = require('mongoose').connection.readyState === 1;
+  res.status(dbUp ? 200 : 503).json({ status: dbUp ? 'ok' : 'degraded', db: dbUp ? 'up' : 'down', uptime: Math.round(process.uptime()) });
+});
 
 app.get('/', (req, res) => {
   // Ringkasan kategori + jumlah endpoint untuk halaman awal
@@ -130,7 +142,7 @@ app.use(require('./routes/admin'))
 app.use(function(err, req, res, next) {
     if (res.headersSent) return next(err);
 
-    const upstreamStatus = err.response && err.response.statusCode;
+    const upstreamStatus = err.response && (err.response.status || err.response.statusCode);
     const status = upstreamStatus ? 502 : 500;
     console.error(
         'Request failed:',

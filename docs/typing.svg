@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="54" viewBox="0 0 760 54" role="img" aria-label="API key per pengguna, limit harian otomatis. Downloader  •  AI  •  Tools  •  Search. Password bcrypt, sesi di MongoDB, CSRF aktif. Panel admin, grafik pemakaian, dan akun VIP">
+  <rect width="760" height="54" rx="12" fill="#0d1430"/>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+  <clipPath id="c0"><rect x="20" y="0" height="54" width="0"><animate attributeName="width" values="0;0;576;576;0;0" keyTimes="0;0.0;0.09;0.21;0.25;1" dur="20s" repeatCount="indefinite"/></rect></clipPath>
+  <text x="20" y="35" font-size="22" fill="#cfe0ff" clip-path="url(#c0)">API key per pengguna, limit harian otomatis</text>
+  <rect y="14" width="3" height="26" fill="#4de1ff" opacity="0"><animate attributeName="x" values="20;20;596;596;20;20" keyTimes="0;0.0;0.09;0.21;0.25;1" dur="20s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;1;1;0" keyTimes="0;0.0;0.09;0.21;0.25;1" dur="20s" repeatCount="indefinite"/></rect>
+  <clipPath id="c1"><rect x="20" y="0" height="54" width="0"><animate attributeName="width" values="0;0;509;509;0;0" keyTimes="0;0.25;0.34;0.46;0.5;1" dur="20s" repeatCount="indefinite"/></rect></clipPath>
+  <text x="20" y="35" font-size="22" fill="#cfe0ff" clip-path="url(#c1)">Downloader  •  AI  •  Tools  •  Search</text>
+  <rect y="14" width="3" height="26" fill="#4de1ff" opacity="0"><animate attributeName="x" values="20;20;529;529;20;20" keyTimes="0;0.25;0.34;0.46;0.5;1" dur="20s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;1;1;0" keyTimes="0;0.25;0.34;0.46;0.5;1" dur="20s" repeatCount="indefinite"/></rect>
+  <clipPath id="c2"><rect x="20" y="0" height="54" width="0"><animate attributeName="width" values="0;0;590;590;0;0" keyTimes="0;0.5;0.59;0.71;0.75;1" dur="20s" repeatCount="indefinite"/></rect></clipPath>
+  <text x="20" y="35" font-size="22" fill="#cfe0ff" clip-path="url(#c2)">Password bcrypt, sesi di MongoDB, CSRF aktif</text>
+  <rect y="14" width="3" height="26" fill="#4de1ff" opacity="0"><animate attributeName="x" values="20;20;610;610;20;20" keyTimes="0;0.5;0.59;0.71;0.75;1" dur="20s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;1;1;0" keyTimes="0;0.5;0.59;0.71;0.75;1" dur="20s" repeatCount="indefinite"/></rect>
+  <clipPath id="c3"><rect x="20" y="0" height="54" width="0"><animate attributeName="width" values="0;0;576;576;0;0" keyTimes="0;0.75;0.84;0.96;1.0;1" dur="20s" repeatCount="indefinite"/></rect></clipPath>
+  <text x="20" y="35" font-size="22" fill="#cfe0ff" clip-path="url(#c3)">Panel admin, grafik pemakaian, dan akun VIP</text>
+  <rect y="14" width="3" height="26" fill="#4de1ff" opacity="0"><animate attributeName="x" values="20;20;596;596;20;20" keyTimes="0;0.75;0.84;0.96;1.0;1" dur="20s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;1;1;1;0" keyTimes="0;0.75;0.84;0.96;1.0;1" dur="20s" repeatCount="indefinite"/></rect>
+  </g>
+</svg>

@@ -6,8 +6,8 @@ const passport = require('passport'),
 
 const {
    createActivationToken,
-   getHashedPassword,
-   randomText
+   hashPassword,
+   generateApikey
 } = require('../lib/functions');
 const {
    checkEmail,
@@ -29,7 +29,7 @@ router.post('/login', async (req, res, next) => {
    passport.authenticate('local', {
       successRedirect: '/beranda',
       failureRedirect: '/users/login',
-      failureFlash: 'Username atau password salah',
+      failureFlash: true,
    })(req, res, next);
 });
 //Verifikasi email
@@ -100,8 +100,8 @@ router.post('/signup', async (req, res) => {
             req.flash('error_msg', 'A user with the same Username already exists');
             return res.redirect('/users/signup');
          } else {
-            let hashedPassword = getHashedPassword(pass);
-            let apikey = randomText(10);
+            let hashedPassword = await hashPassword(pass);
+            let apikey = generateApikey();
             const newUser = {
                apikey,
                username: username,
@@ -131,10 +131,11 @@ router.post('/signup', async (req, res) => {
    }
 })
 
-router.get('/logout', (req, res) => {
+const doLogout = (req, res) => {
    req.logout();
    req.flash('success_msg', 'logout success');
    res.redirect('/users/login');
-});
+};
+router.get('/logout', doLogout);
 
 module.exports = router;

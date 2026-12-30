@@ -140,6 +140,16 @@
                                     >
                                         <span class="material-symbols-outlined">content_copy</span>
                                     </button>
+                                    <button
+                                        type="button"
+                                        class="icon-btn"
+                                        id="apikeyRegen"
+                                        data-csrf="<%= csrf %>"
+                                        aria-label="Buat ulang API key"
+                                        title="Buat ulang API key (key lama langsung tidak berlaku)"
+                                    >
+                                        <span class="material-symbols-outlined">autorenew</span>
+                                    </button>
                                     <% if (typeof canCustomKey !== 'undefined' && canCustomKey) { %>
                                     <button
                                         type="button"
